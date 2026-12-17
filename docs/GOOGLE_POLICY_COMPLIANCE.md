@@ -44,7 +44,7 @@ This is a **restricted scope**. See "Verification status" below.
 - The intended and supported model is therefore **personal / self-hosted use**: you create your own Google Cloud project, keep its consent screen in *Testing* (up to 100 test users, which can be you and your family) or use a Workspace *Internal* app, and sign in with your own accounts. Google warns about unverified apps in that mode; that is expected.
 - Note that in *Testing* mode Google expires refresh tokens after 7 days, so you will have to sign in again weekly unless you publish your own client to Production (still unverified, with the usual warning screen and a 100-user cap).
 - Never link a billing account to the Cloud project; the Drive API is free to use at its quotas.
-- The privacy policy page is in [privacy/index.html](privacy/index.html).
+- The privacy policy page is in [site/privacy/index.html](../site/privacy/index.html).
 
 ## Reporting issues
 

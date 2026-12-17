@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudVault: several Google Drive accounts as one Windows drive</title>
+<meta name="description" content="CloudVault is a free, open-source Windows app that mounts several Google Drive accounts as one drive letter in File Explorer. Folders open instantly, files stream on demand, changes sync both ways.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<meta property="og:title" content="CloudVault: several Google Drive accounts as one Windows drive">
+<meta property="og:description" content="Free, open-source. Each Google account becomes a folder on one drive letter. Instant folders, on-demand files, safe sync.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F4F6FA">
+<link rel="stylesheet" href="/styles.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="CloudVault home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 55 17.500v29L32 60 9 46.500v-29z" fill="#232A35"/><path d="M32 4 55 17.500v12L38 39V26z" fill="#4048A5"/></svg>
+      CloudVault
+    </a>
+    <nav aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#safety">Safety</a>
+      <a href="#faq">Questions</a>
+      <a href="/privacy">Privacy</a>
+      <a class="btn" href="https://github.com/Frostyanand/CloudVault">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>Several Google accounts. One drive letter.</h1>
+      <p class="lede">CloudVault puts each of your Google Drive accounts in its own folder on a single drive in File Explorer. Folders open instantly, files download only when you open them, and nothing is copied to your PC until you ask.</p>
+      <div class="cta-row">
+        <a class="btn" href="https://github.com/Frostyanand/CloudVault">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          View on GitHub
+        </a>
+        <a class="btn ghost" href="https://github.com/Frostyanand/CloudVault/releases/latest">Download for Windows</a>
+      </div>
+      <p class="fine">Free and open source (MIT). Windows 10 22H2 or Windows 11, 64-bit. Not affiliated with Google.</p>
+    </div>
+
+    <div class="win" role="img" aria-label="File Explorer showing drive Y: with three folders, work, family and archive, each one a separate Google account">
+      <div class="win-bar">
+        <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="addr" aria-hidden="true"><span id="typed">Y:\</span><span class="caret"></span></div>
+      </div>
+      <div class="win-body" aria-hidden="true">
+        <div class="row"><span class="folder"></span><div><b>work</b><small>Google account 1</small></div><div class="meter"><i style="width:62%"></i></div></div>
+        <div class="row"><span class="folder"></span><div><b>family</b><small>Google account 2</small></div><div class="meter"><i style="width:34%"></i></div></div>
+        <div class="row"><span class="folder"></span><div><b>archive</b><small>Google account 3</small></div><div class="meter"><i style="width:81%"></i></div></div>
+      </div>
+      <div class="win-foot" aria-hidden="true"><span>3 folders</span><span>Illustration</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="why">
+  <div class="wrap split">
+    <h2>Storage is split across accounts. Your files shouldn't feel that way.</h2>
+    <div class="prose">
+      <p>If you use more than one Google account, you already know the routine: which account was that photo in, is there room left in this one, why is the work drive full again. Google's own desktop app handles one account at a time and wants to keep a copy of everything on your disk.</p>
+      <p>CloudVault takes a different approach. It shows every account as a folder on one ordinary drive, and it keeps an index of your files on your PC so folders open without waiting for the network. A file is fetched only when something opens it, and only the parts that are actually read. Seeking through a long video doesn't download the whole video first.</p>
+      <p>Each account stays separate. A file never moves to another account on its own; you decide where things live.</p>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>What it does</h2>
+    <div class="feat">
+      <div><h3>Opens folders instantly</h3><p>Listings come from a local index, not a round trip to Google. A folder with thousands of files opens in a fraction of a second, even offline.</p></div>
+      <div><h3>Streams files on demand</h3><p>Open a large file and it starts straight away. CloudVault downloads just the ranges the program asks for and keeps them in a cache whose size and location you choose.</p></div>
+      <div><h3>Syncs both ways, safely</h3><p>Saves are queued and uploaded in the background with retries and resume. Word and Excel style safe-saves are recognised, and a crash never loses a file that hasn't been uploaded yet.</p></div>
+      <div><h3>Keeps what you choose offline</h3><p>Right-click a folder and pick <em>Always keep on this PC</em>. It stays available without a connection, and the cache never removes it.</p></div>
+      <div><h3>Moves data between accounts carefully</h3><p>It copies, checks every file against its checksum, and only then moves the originals to that account's Trash. Nothing disappears halfway.</p></div>
+      <div><h3>Stays out of the way</h3><p>It lives in the system tray. A small panel shows status, and the dashboard covers accounts, transfers, conflicts, trash, bandwidth limits and a daily upload budget.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">Four parts, each doing one job. Everything runs on your PC.</p>
+    <div class="flow">
+      <div class="node"><h3>File Explorer</h3><p>Any program sees an ordinary drive letter, such as <code>Y:</code>.</p></div>
+      <div class="node"><h3>WinFsp</h3><p>The open-source Windows file-system layer that makes the virtual drive possible.</p></div>
+      <div class="node hl"><h3>CloudVault service</h3><p>A local index, a sparse file cache, and a durable queue for every change.</p></div>
+      <div class="node"><h3>Google Drive</h3><p>Reached only through the official Drive API, one signed-in account at a time.</p></div>
+    </div>
+    <p class="flow-note">Changes made elsewhere are picked up by watching Drive's change feed about every 45 seconds. Everything CloudVault sends to Google goes through one rate-limited gateway, so it stays within Google's limits.</p>
+  </div>
+</section>
+
+<section id="setup">
+  <div class="wrap split">
+    <div>
+      <h2>Set up in a few minutes</h2>
+      <p class="sub">You need a Windows 10 (22H2) or Windows 11 PC and one or more Google accounts you own.</p>
+    </div>
+    <ol class="steps">
+      <li><div><h3>Install</h3><p>Download the setup program from GitHub. It installs WinFsp if it's missing (one administrator prompt), then CloudVault for your user only.</p></div></li>
+      <li><div><h3>Connect your accounts</h3><p>Choose <em>Add account</em> and sign in with Google in your browser. CloudVault never sees your password. Repeat for each account and give each a folder name.</p></div></li>
+      <li><div><h3>Use the drive</h3><p>Open the new drive in File Explorer. You pick the drive letter and its name in Settings, and the cache lives wherever you point it.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="alt" id="dashboard">
+  <div class="wrap">
+    <h2>A dashboard for the details</h2>
+    <p class="sub">Open it from the tray when you want to see what's happening: storage per account, what's waiting to upload, and what needs a decision.</p>
+    <div style="margin-top:2.5rem" class="dash" role="img" aria-label="Illustration of the CloudVault dashboard Overview page showing two accounts up to date, combined storage and the local cache">
+      <nav aria-hidden="true"><span class="on">Overview</span><span>Transfers</span><span>Activity</span><span>Offline files</span><span>Conflicts</span><span>Trash</span><span>Accounts</span><span>Settings</span></nav>
+      <main aria-hidden="true">
+        <div><h4>Overview</h4><small style="color:#97A1B3">Y: is ready · 2 accounts</small></div>
+        <div class="card"><div class="top"><b>work</b><span class="pill">Up to date</span></div><div class="meter"><i style="width:62%"></i></div><small>9.3 GB of 15 GB used · uploaded today 1.2 GB</small></div>
+        <div class="card"><div class="top"><b>family</b><span class="pill">Up to date</span></div><div class="meter"><i style="width:34%"></i></div><small>5.1 GB of 15 GB used · nothing waiting</small></div>
+        <div class="card"><b>Local cache</b><br><small>2.4 GB used of 50 GB allowed · 0 B kept offline</small></div>
+      </main>
+    </div>
+    <p class="cap">Illustration with example numbers, not a real account.</p>
+  </div>
+</section>
+
+<section id="safety">
+  <div class="wrap">
+    <h2>Rules it keeps, always</h2>
+    <p class="sub">CloudVault handles your files, so the rules about them are strict and built into the code.</p>
+    <ul class="rules">
+      <li><b>Deletes go to Trash</b><span>Removing a file moves it to Google Drive's Trash, where you can restore it. Permanent deletion exists in one place, the Trash page, and asks you to confirm.</span></li>
+      <li><b>Unsent changes are protected</b><span>A file that hasn't finished uploading is never evicted from the cache or deleted, whatever the cache limit says.</span></li>
+      <li><b>No server in the middle</b><span>Your files travel between your PC and Google only. There is no CloudVault server, no analytics and no telemetry.</span></li>
+      <li><b>Secrets stay encrypted</b><span>Sign-in tokens are encrypted with Windows data protection for your user account, and never written to logs.</span></li>
+      <li><b>One careful door to Google</b><span>Every request passes through a single gateway with rate limiting and back-off, so the app doesn't hammer the Drive API.</span></li>
+      <li><b>Open source, MIT</b><span>The code, the decisions behind it and the test results are public. Read them before you trust it with your files.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="alt" id="limits">
+  <div class="wrap">
+    <h2>What to know before you start</h2>
+    <p class="sub">CloudVault is a young project, built for documents, photos and media. These are the real limits today.</p>
+    <dl class="limits">
+      <dt>Space is per account</dt><dd>The drive shows the combined free space, but each folder can only hold what that account has left. CloudVault never spreads one file across accounts.</dd>
+      <dt>Google's upload cap</dt><dd>Google limits uploads to about 750 GB a day per account, so moving several terabytes takes days. CloudVault tracks the budget for you.</dd>
+      <dt>Google Docs, Sheets, Slides</dt><dd>They appear as small shortcut files that open in your browser. They aren't editable as files on the drive.</dd>
+      <dt>Not shown yet</dt><dd>Shared drives and "Shared with me".</dd>
+      <dt>Two PCs, one file</dt><dd>Editing the same file on two computers at once produces a conflict copy rather than a lock. Nothing is overwritten.</dd>
+      <dt>Programs that read everything</dt><dd>Virus scanners, backup tools and media-library scanners download every file they touch. Exclude the drive from them. Explorer thumbnails also download the whole image, so turn them off for big photo folders.</dd>
+      <dt>Not for running software</dt><dd>Programs and Git repositories work from the drive, but slowly. It's meant for documents and media.</dd>
+      <dt>Platform</dt><dd>Windows 10 22H2 and Windows 11, 64-bit only. No Mac, Linux or phone versions.</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="data" id="google-data">
+  <div class="wrap split">
+    <h2>How CloudVault uses your Google data</h2>
+    <div class="prose">
+      <p>When you sign in, CloudVault asks for the Google Drive permission <code>https://www.googleapis.com/auth/drive</code>. That's the only way an app can show files that already exist in your Drive, including ones it didn't create, which is what a drive letter needs to do.</p>
+      <ul>
+        <li>It lists, reads, uploads, renames, moves and trashes files in your own Drive, only when you or a program on your PC asks it to.</li>
+        <li>File names and sizes are kept in a database on your PC so folders open fast. File contents are cached on your PC only after you open or pin them.</li>
+        <li>Nothing is sent to the developer or to any third party. It is not used for advertising, analytics or to train AI models, and no person ever reads it.</li>
+        <li>Disconnect an account and its token, index and cache are deleted from your PC. You can also revoke access any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+      </ul>
+      <p style="margin-top:1.2rem">CloudVault's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Read the full <a href="/privacy">privacy policy</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap split">
+    <div>
+      <h2>Questions</h2>
+      <p class="sub">Can't find your answer? <a href="https://github.com/Frostyanand/CloudVault/issues">Open an issue on GitHub.</a></p>
+    </div>
+    <div>
+      <details><summary>Is it free?</summary><p>Yes. CloudVault is free and open source under the MIT license. It doesn't add storage; it uses the space your Google accounts already have.</p></details>
+      <details><summary>Is it safe to use with my real files?</summary><p>It was designed around not losing data: deletes only go to Trash, unsent changes are never removed, and crash recovery is tested. It's still version 1.0 and has had limited real-world use, so keep backups of anything irreplaceable, as you should anyway, and start with an account you can afford to experiment with.</p></details>
+      <details><summary>Why does it ask for full access to my Drive?</summary><p>Google's narrower permissions only let an app see files it created itself. A drive letter has to show everything already in your Drive, so it needs the full Drive permission. It uses it only for what you ask it to do, as described above.</p></details>
+      <details><summary>Has Google verified CloudVault?</summary><p>Not yet. Apps that use full Drive access have to pass a Google review before the general public can use them without warnings. Until then CloudVault is meant for personal use with your own Google Cloud project, and Google will show an "unverified app" screen when you sign in. The setup guide on GitHub walks through it.</p></details>
+      <details><summary>Where are my files kept?</summary><p>In your Google Drive, as normal. CloudVault keeps only an index and a cache on your PC, in a folder you choose. Uninstalling and deleting that folder removes everything it stored locally; your Drive files are untouched.</p></details>
+      <details><summary>Does it work offline?</summary><p>Folders open from the local index, and files you've opened recently or pinned with <em>Always keep on this PC</em> open without a connection. Changes you make offline are queued and uploaded when you reconnect.</p></details>
+      <details><summary>Can I use it with Google Workspace or school accounts?</summary><p>Only if your administrator allows third-party apps with Drive access. Use only accounts you own or are allowed to connect.</p></details>
+      <details><summary>Is the drive a real NTFS disk?</summary><p>No. It reports its file system as CloudVault. Everyday programs don't mind, but tools that rely on NTFS features such as hard links or permissions won't work on it.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="alt final">
+  <div class="wrap">
+    <h2>Read the code, then try it.</h2>
+    <a class="btn" href="https://github.com/Frostyanand/CloudVault">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      View on GitHub
+    </a>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>CloudVault 1.0 · MIT license · Made by <a href="https://github.com/Frostyanand">Frostyanand</a></span>
+    <span><a href="/privacy">Privacy policy</a> · <a href="https://github.com/Frostyanand/CloudVault">Source</a> · <a href="https://github.com/Frostyanand/CloudVault/issues">Issues</a></span>
+    <span style="flex-basis:100%">CloudVault is an independent project and is not affiliated with, endorsed by or sponsored by Google. Google Drive is a trademark of Google LLC.</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var rows=[].slice.call(document.querySelectorAll('.win .row')),foot=document.querySelector('.win-foot');
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function show(){rows.forEach(function(r,i){setTimeout(function(){r.classList.add('in')},reduce?0:i*260)});setTimeout(function(){foot.classList.add('in')},reduce?0:rows.length*260+200)}
+  if(reduce){show();return}
+  var t=document.getElementById('typed'),full='Y:\\',i=0;t.textContent='';
+  (function type(){t.textContent=full.slice(0,++i);if(i<full.length)setTimeout(type,230);else setTimeout(show,350)})();
+})();
+</script>
+</body>
+</html>

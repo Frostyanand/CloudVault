@@ -36,7 +36,7 @@ Y:\                      <- one drive letter (you choose the letter and the name
 
 CloudVault talks only to Google (and, once a day, GitHub to look for a new release, which you can turn off). It has no server, telemetry or analytics, and the author never sees your data. It follows the Google API Services User Data Policy, including the Limited Use requirements, and uses Drive's Trash instead of permanent deletion. You use **your own** OAuth client; none is bundled.
 
-Because CloudVault needs the restricted `drive` scope, it is **not** verified by Google and is meant for personal or self-hosted use under your own Google Cloud project. The full, honest write-up is in [docs/GOOGLE_POLICY_COMPLIANCE.md](docs/GOOGLE_POLICY_COMPLIANCE.md); the privacy policy is in [docs/privacy/index.html](docs/privacy/index.html).
+Because CloudVault needs the restricted `drive` scope, it is **not** verified by Google and is meant for personal or self-hosted use under your own Google Cloud project. The full, honest write-up is in [docs/GOOGLE_POLICY_COMPLIANCE.md](docs/GOOGLE_POLICY_COMPLIANCE.md); the privacy policy is in [site/privacy/index.html](site/privacy/index.html).
 
 ## Install
 

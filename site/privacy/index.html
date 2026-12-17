@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · CloudVault</title>
+<meta name="description" content="What data CloudVault handles, where it is stored, and what it never does. Short version: your data goes only between your PC and Google.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="/" aria-label="CloudVault home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 55 17.500v29L32 60 9 46.500v-29z" fill="#232A35"/><path d="M32 4 55 17.500v12L38 39V26z" fill="#4048A5"/></svg>CloudVault</a>
+  <nav aria-label="Main"><a href="/">Home</a><a class="btn" href="https://github.com/Frostyanand/CloudVault">GitHub</a></nav>
+</div></header>
+
+<main id="main" class="legal"><div class="wrap">
+<h1>Privacy policy</h1>
+<p class="meta">Last updated: December 17, 2026</p>
+
+<div class="callout"><strong>The short version:</strong> everything CloudVault handles stays on your computer and travels only between your computer and Google. The developer never receives your data, because there is no CloudVault server.</div>
+
+<p>CloudVault is a free, open-source Windows application that lets you use your own Google Drive accounts as a drive letter on your own computer. This policy explains what data the app handles.</p>
+
+<h2>Who we are</h2>
+<p>CloudVault is developed by Frostyanand, an individual developer ("we"). The source code is public at <a href="https://github.com/Frostyanand/CloudVault">github.com/Frostyanand/CloudVault</a>. For privacy questions, open an issue there or use the contact address shown on the developer's GitHub profile.</p>
+
+<h2>What the app accesses</h2>
+<p>When you sign in with Google, you grant CloudVault the Google Drive permission <code>https://www.googleapis.com/auth/drive</code>. The app uses it only to do what you ask: list, read, upload, rename, move and trash files and folders in your own Google Drive, and read your storage quota and basic account details (email address and display name) so it can show which account is connected and how much space is used.</p>
+
+<h2>How the data is used and stored</h2>
+<ul>
+<li>File and folder metadata (names, sizes, dates) is stored in a database on your computer so folders open quickly.</li>
+<li>File contents you open, or choose to keep offline, are stored in a cache folder on your computer, in the location you choose.</li>
+<li>Your Google sign-in token is encrypted with Windows data protection (DPAPI), so only your Windows user account can read it. The app never sees or stores your Google password; you sign in on Google's own page in your browser.</li>
+<li>Log files stay on your computer, contain no file contents and no tokens, and you decide whether to share them.</li>
+</ul>
+
+<h2>What we do not do</h2>
+<ul>
+<li>We do not run servers that receive your data. The developer cannot see your files, accounts or tokens.</li>
+<li>We do not sell, share, rent or transfer your Google user data to anyone.</li>
+<li>We do not use your data for advertising, analytics, profiling, or to train AI or machine-learning models.</li>
+<li>No human at CloudVault reads your data.</li>
+<li>We do not permanently delete your files unless you explicitly choose "Delete permanently" in the app. Normal deletes move files to your Google Drive Trash.</li>
+</ul>
+
+<h2>Network connections</h2>
+<p>The app connects only to Google (<code>accounts.google.com</code>, <code>oauth2.googleapis.com</code>, <code>www.googleapis.com</code>) to work with your Drive, and to GitHub (<code>api.github.com</code>) to check once a day whether a new version exists. No personal data is sent to GitHub, and the check can be turned off in the app's configuration. This website itself uses no cookies, analytics or third-party scripts.</p>
+
+<h2>Google API Services User Data Policy</h2>
+<p>CloudVault's use and transfer of information received from Google APIs to any other app adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+<h2>Your control</h2>
+<p>You can disconnect an account in the app at any time. This signs the app out and deletes that account's local index, cache and staging data from your computer. You can also revoke CloudVault's access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Uninstalling the app and deleting its data folder (<code>%LOCALAPPDATA%\CloudVault</code>) removes everything it stored locally. Files in your Google Drive are never removed by disconnecting.</p>
+
+<h2>Children</h2>
+<p>CloudVault is not directed at children under 13 and does not knowingly collect data from them.</p>
+
+<h2>Changes to this policy</h2>
+<p>If this policy changes, the new version will be published at this address with an updated date. Earlier versions are available in the project's public history on GitHub.</p>
+
+<h2>Contact</h2>
+<p>Questions or concerns: <a href="https://github.com/Frostyanand/CloudVault/issues">open an issue on GitHub</a>.</p>
+</div></main>
+
+<footer><div class="wrap">
+  <span>CloudVault · MIT license · <a href="/">Home</a></span>
+  <span style="flex-basis:100%">CloudVault is an independent project and is not affiliated with, endorsed by or sponsored by Google. Google Drive is a trademark of Google LLC.</span>
+</div></footer>
+</body>
+</html>
