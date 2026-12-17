@@ -1,5 +1,5 @@
 ﻿# Live app-compat check: VLC (portable zip in artifacts\vlc) reading, seeking and writing on a mounted CloudVault drive.
-# Usage: scripts\test_vlc.ps1 -Folder 'Y:\darknessanonymous37'   (use a TEST account only; deletes go to Drive Trash)
+# Usage: scripts\test_vlc.ps1 -Folder 'Y:\accountA'   (use a TEST account only; deletes go to Drive Trash)
 param([Parameter(Mandatory)][string]$Folder)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot

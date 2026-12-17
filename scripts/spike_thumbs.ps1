@@ -2,7 +2,7 @@
 # Makes fresh JPEGs on a TEST account, evicts them from the local cache, asks the Windows shell for a thumbnail of each
 # (IShellItemImageFactory.GetImage, which is what Explorer's large-icon view uses) and reports how many bytes CloudVault
 # had to download. Restarts Core (the one this script starts) with the attribute mode under test; restores config after.
-# Usage: scripts\spike_thumbs.ps1 -Mode offline|none|recall -Folder 'Y:\darknessanonymous37' [-Count 40]
+# Usage: scripts\spike_thumbs.ps1 -Mode offline|none|recall -Folder 'Y:\accountA' [-Count 40]
 param([Parameter(Mandatory)][ValidateSet('offline', 'none', 'recall')][string]$Mode, [Parameter(Mandatory)][string]$Folder, [int]$Count = 40)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot

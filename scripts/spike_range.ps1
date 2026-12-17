@@ -1,7 +1,7 @@
 # Phase 0 spike S4 (spec Phase 0 item 4): sequential read throughput of an existing Drive file for different
 # parallel-stream counts and chunk sizes. The spec asks for a 1 GB file; uploading one is impractical on a slow uplink,
 # so this uses any large file already on a TEST account (default 40 MB). Restarts the Core this script starts; restores config.json.
-# Usage: scripts\spike_range.ps1 -File 'Y:\darknessanonymous37\cv-test-2\file_41943040.bin'
+# Usage: scripts\spike_range.ps1 -File 'Y:\accountA\cv-test-2\file_41943040.bin'
 param([Parameter(Mandatory)][string]$File, [int]$Repeats = 2)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot

@@ -26,7 +26,7 @@ public sealed class MoveGuardConfig { public int WindowSeconds { get; set; } = 1
 public sealed class BandwidthConfig { public int UploadKBps { get; set; } public int DownloadKBps { get; set; } public int BackgroundDownloadKBps { get; set; } }
 public sealed class AttributesConfig { public bool MarkUncachedOffline { get; set; } = true; public bool UseRecallOnDataAccess { get; set; } }
 public sealed class LoggingConfig { public string Level { get; set; } = "Information"; public int RetainDays { get; set; } = 14; }
-public sealed class UpdatesConfig { public bool CheckDaily { get; set; } = true; public string Repository { get; set; } = ""; }
+public sealed class UpdatesConfig { public bool CheckDaily { get; set; } = true; public string Repository { get; set; } = "Frostyanand/CloudVault"; }
 
 /// <summary>All tunables (spec 24). Missing keys keep defaults; invalid values fall back to the default with a warning.</summary>
 public sealed class CloudVaultConfig

@@ -7,7 +7,7 @@ public class StartupTaskTests
 {
     [Fact] public void Task_xml_is_valid_and_follows_the_spec()
     {
-        var xml = StartupTask.Xml(@"PC\anura", @"C:\Users\anura\AppData\Local\Programs\CloudVault\CloudVault.Core.exe");
+        var xml = StartupTask.Xml(@"PC\user", @"C:\Users\user\AppData\Local\Programs\CloudVault\CloudVault.Core.exe");
         var doc = XDocument.Parse(xml); XNamespace n = "http://schemas.microsoft.com/windows/2004/02/mit/task";
         Assert.Equal("PT10S", doc.Descendants(n + "Delay").Single().Value);
         Assert.Equal("LeastPrivilege", doc.Descendants(n + "RunLevel").Single().Value);

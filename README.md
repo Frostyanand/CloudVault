@@ -2,7 +2,25 @@
 
 CloudVault mounts several Google Drive accounts as **one Windows drive letter**. Each account is its own folder on the drive. Folders list instantly (from a local index), files stream on demand and are cached, and changes sync both ways in the background. It lives in the system tray.
 
-> **Status:** personal project, in active development. Windows 10 22H2 / Windows 11, x64 only. MIT licensed.
+> **Status:** v1.0 for personal use. Windows 10 22H2 / Windows 11, x64 only. MIT licensed. Not affiliated with or endorsed by Google.
+
+## Why
+
+Free and paid Google accounts each come with their own storage. CloudVault lets you use several of them as one tidy drive in Explorer, with no sync-everything folder eating your disk: you only keep on this PC what you open or pin.
+
+```
+Y:\                      <- one drive letter (you choose the letter and the name)
+ ├─ work\                <- Google account 1
+ ├─ family\              <- Google account 2
+ └─ archive\             <- Google account 3
+```
+
+## How it works
+
+- **WinFsp** provides the virtual drive. A background service (`CloudVault.Core`) answers Explorer from a local **SQLite** index, so folders list instantly, and streams file data from Drive in ranges with a sparse on-disk cache.
+- A **durable operation queue** performs every change on Drive (upload, rename, move, trash) with retries, resume and per-account rate limiting. Remote changes are picked up by polling the Drive change feed.
+- A **WPF tray app** (left-click for a small status panel) provides the dashboard: accounts, queue, conflicts, cache, limits, trash and settings (drive name and letter, cache location and size).
+- Tokens are encrypted with Windows DPAPI. There is no CloudVault server of any kind.
 
 ## What it does
 
@@ -14,10 +32,16 @@ CloudVault mounts several Google Drive accounts as **one Windows drive letter**.
 - Deletes go to **Drive's Trash**. Permanent delete exists only on the dashboard's Trash page and asks for confirmation.
 - Pause, bandwidth limits, daily upload budget, conflict resolution, update check and diagnostics from the dashboard.
 
+## Privacy and Google policy compliance
+
+CloudVault talks only to Google (and, once a day, GitHub to look for a new release, which you can turn off). It has no server, telemetry or analytics, and the author never sees your data. It follows the Google API Services User Data Policy, including the Limited Use requirements, and uses Drive's Trash instead of permanent deletion. You use **your own** OAuth client; none is bundled.
+
+Because CloudVault needs the restricted `drive` scope, it is **not** verified by Google and is meant for personal or self-hosted use under your own Google Cloud project. The full, honest write-up is in [docs/GOOGLE_POLICY_COMPLIANCE.md](docs/GOOGLE_POLICY_COMPLIANCE.md); the privacy policy is in [docs/privacy/index.html](docs/privacy/index.html).
+
 ## Install
 
-1. Install [WinFsp](https://winfsp.dev) 2.0 or newer (the CloudVault setup program does this for you).
-2. Run `CloudVault.msi` (per-user, no administrator rights needed).
+1. Download `CloudVault-Setup-1.0.0.exe` from the [Releases](https://github.com/Frostyanand/CloudVault/releases) page and check it against `SHA256SUMS.txt`. It installs [WinFsp](https://winfsp.dev) if missing (one admin prompt), then CloudVault itself (per-user).
+2. Create your own Google OAuth client ([docs/SETUP_GOOGLE.md](docs/SETUP_GOOGLE.md)) and import it when CloudVault first asks.
 3. Open CloudVault from the Start menu, then **Add account** and sign in with Google.
 
 Google Cloud setup (one OAuth client you create yourself) is in [docs/SETUP_GOOGLE.md](docs/SETUP_GOOGLE.md). **Never link a billing account to that Cloud project.**
