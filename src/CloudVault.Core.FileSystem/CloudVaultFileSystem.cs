@@ -37,7 +37,7 @@ public sealed class CloudVaultFileSystem : FileSystemBase
 {
     public const string Prefix = @"\cloudvault\vault";
     private const int AllocationUnit = 4096;
-    private const uint ATTR_DIR = 0x10, ATTR_ARCHIVE = 0x20, ATTR_READONLY = 0x01, ATTR_OFFLINE = 0x1000;
+    private const uint ATTR_DIR = 0x10, ATTR_ARCHIVE = 0x20, ATTR_READONLY = 0x01, ATTR_OFFLINE = 0x1000, ATTR_RECALL_ON_DATA_ACCESS = 0x400000;
 
     private readonly ReadPool _pool;
     private readonly IFileDataProvider _data;
@@ -45,12 +45,14 @@ public sealed class CloudVaultFileSystem : FileSystemBase
     private readonly Func<long, bool> _isFullyCached;
     private readonly byte[] _sd;
     private readonly string _volumeLabel;
+    private readonly uint _uncachedAttr;   // spec 12.4: attribute for files that are not fully cached (0 = none)
 
     private readonly WriteService? _w;
     private readonly Func<string, long>? _accountFree;
 
-    public CloudVaultFileSystem(ReadPool pool, IFileDataProvider data, IVolumeSpace space, Func<long, bool>? isFullyCached = null, string volumeLabel = "CloudVault", WriteService? writes = null, Func<string, long>? accountFree = null)
+    public CloudVaultFileSystem(ReadPool pool, IFileDataProvider data, IVolumeSpace space, Func<long, bool>? isFullyCached = null, string volumeLabel = "CloudVault", WriteService? writes = null, Func<string, long>? accountFree = null, bool markUncachedOffline = true, bool useRecallOnDataAccess = false)
     {
+        _uncachedAttr = !markUncachedOffline ? 0 : useRecallOnDataAccess ? ATTR_RECALL_ON_DATA_ACCESS : ATTR_OFFLINE;
         _w = writes; _accountFree = accountFree;
         _pool = pool; _data = data; _space = space; _volumeLabel = volumeLabel;
         _isFullyCached = isFullyCached ?? (_ => false);
@@ -104,7 +106,7 @@ public sealed class CloudVaultFileSystem : FileSystemBase
         if (!r.IsFolder)
         {
             if (r.Kind is "GOOGLE_DOC" or "SHORTCUT") fi.FileAttributes |= ATTR_READONLY;
-            else if (!_isFullyCached(r.ItemId)) fi.FileAttributes |= ATTR_OFFLINE;
+            else if (!_isFullyCached(r.ItemId)) fi.FileAttributes |= _uncachedAttr;
         }
         var size = r.IsFolder ? 0 : SizeOf(r);
         fi.FileSize = (ulong)size;

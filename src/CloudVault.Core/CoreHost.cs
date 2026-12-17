@@ -107,7 +107,7 @@ public sealed class CoreHost
             TimeSpan.FromSeconds(Cfg.SafeSave.OrphanTempSeconds), Cfg.Upload.TempPatterns, Cfg.Upload.NeverCreate.Concat(["$RECYCLE.BIN", "System Volume Information"]).ToArray());
         Writes = new WriteService(writeConn, "", wo, Mgr) { Trace = m => Log.Debug("[write] {Message}", m), Adopt = Mgr.AdoptUpload, WasFullyReadRecently = it => Mgr.WasFullyReadRecently(it.ItemId, Cfg.MoveGuard.WindowSeconds), MoveGuardWindow = TimeSpan.FromSeconds(Cfg.MoveGuard.WindowSeconds) };
         Log.Information("cache: {N} orphan entries cleaned", Mgr.CleanOrphans());
-        var fs = new CloudVaultFileSystem(new ReadPool(DbPath), Mgr, new QuotaSpace(DbPath), Mgr.IsFullyCached, Cfg.Mount.VolumeLabel, Writes, AccountFree);
+        var fs = new CloudVaultFileSystem(new ReadPool(DbPath), Mgr, new QuotaSpace(DbPath), Mgr.IsFullyCached, Cfg.Mount.VolumeLabel, Writes, AccountFree, Cfg.Attributes.MarkUncachedOffline, Cfg.Attributes.UseRecallOnDataAccess);
         var saved = Setting(Db, "mount_letter");
         Letter = DriveLetterPicker.Choose(new[] { saved, Cfg.Mount.DriveLetter }.Where(x => x is not null).Select(x => x!).Concat(Cfg.Mount.FallbackLetters), DriveLetters.InUse())
                  ?? throw new InvalidOperationException("No free drive letter.");

@@ -40,10 +40,15 @@ Requires the .NET 10 SDK and WinFsp. Opt-in live tests: see [docs/TESTING_VM.md]
 - Shared drives and "Shared with me" are not shown.
 - Editing the same file on two PCs at once produces a conflict copy, not a lock.
 - Programs that read every byte of every file (virus scans, backup tools, media library scanners) will download everything they touch. Exclude the drive from them.
+- Explorer image thumbnails download the whole image, even for files not cached yet (measured, see [docs/SPIKES.md](docs/SPIKES.md)). Turn thumbnails off for big photo folders if you want to avoid that.
 - Running programs or Git repositories from the drive works but is slow; it is meant for documents and media.
 - The drive reports its file system as "CloudVault", not NTFS. Hidden/read-only attribute changes are accepted but not stored.
 - Windows 11 shows the right-click entries under *Show more options*.
 - The first crawl of a large account takes minutes; the drive is usable while it fills in.
+
+## What has been tested
+
+About 390 automated tests, a 15-minute two-account soak with simulated network flaps, live cross-account moves, VLC playback and transcoding on the drive, and the installer (install, upgrade, repair, uninstall, logon task, crash restart) in a clean Windows 11 VM. Not tested: Microsoft Office itself (its save pattern is covered by scripted tests), the 72-hour soak, and a 1M-item index. Details and numbers are in [docs/SPIKES.md](docs/SPIKES.md) and [docs/DECISIONS_LOG.md](docs/DECISIONS_LOG.md).
 
 ## Safety rules the code follows
 

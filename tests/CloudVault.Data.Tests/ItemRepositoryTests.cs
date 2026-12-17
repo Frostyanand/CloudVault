@@ -21,6 +21,28 @@ public sealed class ItemRepositoryTests : IDisposable
     private static ItemRow F(string id, string name, long? created = null, bool folder = false, string? mime = "text/plain") =>
         ItemRow.New("a", id, null, name, folder, folder ? "application/vnd.google-apps.folder" : mime, created: created is null ? null : DateTimeOffset.FromFileTime(created.Value));
 
+    [Fact] public void A_5000_item_folder_lists_in_pages_well_under_300_ms()
+    {
+        // spec 'Targets': 5,000-item listing under 300 ms (index only; Explorer asks for 512 entries at a time)
+        using (var tx = _c.BeginTransaction())
+        {
+            for (var i = 0; i < 5000; i++) _r.Insert(F($"id{i}", $"file {i:D5}.txt") with { ParentItemId = _root, Size = i });
+            tx.Commit();
+        }
+        _r.Children(_root, null, 512);   // warm the statement cache like a running Core would
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var seen = 0; string? after = null;
+        while (true)
+        {
+            var page = _r.Children(_root, after, 512);
+            if (page.Count == 0) break;
+            seen += page.Count; after = CloudVault.Core.Domain.Naming.NameMapper.Key(page[^1].WinName);
+        }
+        sw.Stop();
+        Assert.Equal(5000, seen);
+        Assert.True(sw.ElapsedMilliseconds < 300, $"listing took {sw.ElapsedMilliseconds} ms");
+    }
+
     [Fact] public void Special_characters_are_mapped_and_looked_up_case_insensitively()
     {
         var id = _r.Insert(F("1", "a:b?.txt") with { ParentItemId = _root });
