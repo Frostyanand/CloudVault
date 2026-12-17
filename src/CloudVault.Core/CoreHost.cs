@@ -111,8 +111,18 @@ public sealed class CoreHost
         var saved = Setting(Db, "mount_letter");
         Letter = DriveLetterPicker.Choose(new[] { saved, Cfg.Mount.DriveLetter }.Where(x => x is not null).Select(x => x!).Concat(Cfg.Mount.FallbackLetters), DriveLetters.InUse())
                  ?? throw new InvalidOperationException("No free drive letter.");
-        Host = new FileSystemHost(fs);
-        var status = Host.Mount(Letter, null, false, 0);
+        // Right after a first install WinFsp's driver and launcher service can still be starting, so a failed mount is retried for a minute
+        // before giving up (giving up at once left first-time users with no drive and no tray icon until they repaired the install).
+        var status = -1;
+        for (var attempt = 1; attempt <= 30; attempt++)
+        {
+            Host = new FileSystemHost(fs);
+            status = Host.Mount(Letter, null, false, 0);
+            if (status >= 0) break;
+            Say($"Mount failed (0x{status:X8}); WinFsp may still be starting. Try {attempt} of 30.");
+            try { Host.Dispose(); } catch { }
+            await Task.Delay(2000);
+        }
         if (status < 0) { Say($"Mount failed: 0x{status:X8}"); return 1; }
         SetSetting(Db, "mount_letter", Letter);
         try { ShellIntegration.SetDriveLabel(CloudVaultFileSystem.ShareHost, CloudVaultFileSystem.ShareName(Cfg.Mount.VolumeLabel), Cfg.Mount.VolumeLabel); } catch (Exception e) { Log.Warning(e, "could not set the drive's display name"); }
@@ -127,6 +137,9 @@ public sealed class CoreHost
 
         // 7a. Explorer right-click entries for this drive letter (removed again on exit)
         try { if (TrayLauncher.FindTrayExe() is { } trayExe) ShellIntegration.Register(Letter!, trayExe); } catch (Exception e) { Log.Warning(e, "could not register the Explorer menu entries"); }
+
+        // 7a-2. make sure "start when I sign in" really exists (the installer's registration can fail silently)
+        try { if (Cfg.Tray.StartAtLogon && !StartupRegistrar.IsRegistered()) { StartupRegistrar.Register(Environment.ProcessPath!); Log.Information("start at logon was missing and has been registered again"); } } catch (Exception e) { Log.Warning(e, "could not check or register start at logon"); }
 
         // 7b. tray (spec 21.1): started after the drive is up
         using var trayLauncher = new TrayLauncher(Log);

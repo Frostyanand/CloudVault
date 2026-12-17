@@ -54,6 +54,13 @@ public partial class App : Application
                 if (!_userExited && !Conn.IsConnected && !Process.GetProcessesByName("CloudVault.Core").Any()) CoreLauncher.Start();
             }
         });
+        // first run after install: open the app once so the user sees it and knows where to start (Accounts: connect Google)
+        try
+        {
+            var marker = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CloudVault", "first-run.done");
+            if (!System.IO.File.Exists(marker)) { System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(marker)!); System.IO.File.WriteAllText(marker, DateTime.UtcNow.ToString("o")); ShowDashboard("Accounts"); }
+        }
+        catch { /* never block start-up for this */ }
         if (e.Args.Contains("--dashboard")) ShowDashboard();
         if (e.Args.Contains("--toast-test")) Tray.Toast(new CloudVault.Contracts.NotificationInfo("info", "CloudVault test notification", "If you can see this, toasts work.", null));
         if (e.Args.Contains("--screenshots")) _ = Task.Run(async () => { await Task.Delay(6000); await Dispatcher.InvokeAsync(() => Screenshots.RunAsync(this)); });
