@@ -167,7 +167,7 @@ public sealed class CoreHost
     internal long AccountFree(string acct)
     {
         using var c2 = Database.Open(DbPath); using var cmd = c2.CreateCommand();
-        cmd.CommandText = "SELECT COALESCE(quota_limit-quota_usage,0) - COALESCE((SELECT SUM(COALESCE(bytes_total,0)-COALESCE(bytes_done,0)) FROM operations WHERE account_id=@a AND state NOT IN ('DONE','CANCELLED','FAILED')),0) FROM accounts WHERE account_id=@a";
+        cmd.CommandText = "SELECT COALESCE(quota_limit-quota_usage,0) - COALESCE((SELECT SUM(COALESCE(bytes_total,0)-COALESCE(bytes_done,0)) FROM operations WHERE account_id=@a AND state IN ('PENDING','RUNNING','WAIT_RETRY','WAIT_BUDGET','BLOCKED')),0) FROM accounts WHERE account_id=@a";
         cmd.Parameters.AddWithValue("@a", acct); return Math.Max(0, Convert.ToInt64(cmd.ExecuteScalar() ?? 0));
     }
 

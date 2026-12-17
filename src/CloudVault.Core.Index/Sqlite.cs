@@ -41,7 +41,7 @@ public sealed class SqliteIndexStore(SqliteConnection c, string accountId, strin
         _items.Update(itemId, row);
     }
 
-    public bool HasPendingMetadataOp(long itemId) => Scalar("SELECT count(*) FROM operations WHERE item_id=@i AND kind IN ('RENAME','MOVE') AND state NOT IN ('DONE','CANCELLED','FAILED')", ("@i", itemId)) is long n && n > 0;
+    public bool HasPendingMetadataOp(long itemId) => Scalar("SELECT count(*) FROM operations WHERE item_id=@i AND kind IN ('RENAME','MOVE') AND state IN ('PENDING','RUNNING','WAIT_RETRY','WAIT_BUDGET','BLOCKED')", ("@i", itemId)) is long n && n > 0;
 
     public HashSet<string> LiveDriveIds()
     {

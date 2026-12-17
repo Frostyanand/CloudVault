@@ -416,8 +416,8 @@ public sealed class WriteService : IDisposable
         var ids = new List<long>();
         using (var cmd = _c.CreateCommand())
         {
-            cmd.CommandText = "SELECT l.item_id FROM local_files l JOIN items i ON i.item_id=l.item_id WHERE l.dirty=0 AND l.open_handles=0 AND l.last_write<=@o AND i.drive_id IS NOT NULL " +
-                              "AND NOT EXISTS (SELECT 1 FROM operations o WHERE o.item_id=l.item_id AND o.state NOT IN ('DONE','CANCELLED','FAILED'))";
+            cmd.CommandText = "SELECT l.item_id FROM local_files l CROSS JOIN items i ON i.item_id=l.item_id WHERE l.dirty=0 AND l.open_handles=0 AND l.last_write<=@o AND i.drive_id IS NOT NULL " +
+                              "AND NOT EXISTS (SELECT 1 FROM operations o WHERE o.item_id=l.item_id AND o.state IN ('PENDING','RUNNING','WAIT_RETRY','WAIT_BUDGET','BLOCKED'))";
             cmd.Parameters.AddWithValue("@o", old);
             using var r = cmd.ExecuteReader(); while (r.Read()) ids.Add(r.GetInt64(0));
         }

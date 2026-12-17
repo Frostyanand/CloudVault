@@ -49,7 +49,7 @@ public sealed class OperationRepository(SqliteConnection c)
 
     public List<OperationRow> Live(string accountId)
     {
-        using var cmd = Cmd($"SELECT {Cols} FROM operations WHERE account_id=@a AND state NOT IN ('DONE','CANCELLED','FAILED') ORDER BY op_id", ("@a", accountId));
+        using var cmd = Cmd($"SELECT {Cols} FROM operations WHERE account_id=@a AND state IN ('PENDING','RUNNING','WAIT_RETRY','WAIT_BUDGET','BLOCKED') ORDER BY op_id", ("@a", accountId));
         var l = new List<OperationRow>();
         using var r = cmd.ExecuteReader();
         while (r.Read()) l.Add(Read(r));
@@ -100,7 +100,7 @@ public sealed class OperationRepository(SqliteConnection c)
 
     public long? LiveCreateOpFor(string accountId, long itemId)
     {
-        using var cmd = Cmd("SELECT op_id FROM operations WHERE account_id=@a AND item_id=@i AND kind IN ('CREATE_FOLDER','UPLOAD_NEW') AND state NOT IN ('DONE','CANCELLED','FAILED') ORDER BY op_id LIMIT 1", ("@a", accountId), ("@i", itemId));
+        using var cmd = Cmd("SELECT op_id FROM operations WHERE account_id=@a AND item_id=@i AND kind IN ('CREATE_FOLDER','UPLOAD_NEW') AND state IN ('PENDING','RUNNING','WAIT_RETRY','WAIT_BUDGET','BLOCKED') ORDER BY op_id LIMIT 1", ("@a", accountId), ("@i", itemId));
         return cmd.ExecuteScalar() as long?;
     }
 

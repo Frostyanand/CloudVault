@@ -78,3 +78,9 @@ App icon (hexagon mark from the owner's logo) on the exe and every window; flyou
 
 ## D-033 Real Windows toasts
 - Tray notifications now use Microsoft.Toolkit.Uwp.Notifications (spec 20.2), with the tray balloon as fallback. Tray targets net10.0-windows10.0.19041.0 (needed for the WinRT types); OutputPath is pinned to bin\<cfg>\net10.0-windows so the launcher, installer and scripts are unchanged. Toolkit registers the toast app id on first use (no installer step needed). Dev check: Tray.exe --toast-test. Only checked that the identity registers and nothing throws; appearance was not inspected on screen.
+
+## D-034 Idle CPU: from about 3.3% to 0.8% (Core)
+- Measured idle Core CPU at 3.0-3.5% (target under 1%). Cause: many SQLite table scans every second or two over the 17k-row operations table (queue claim, the once-a-second progress timer, status counts, staging cleanup scanning items).
+- Fixes: state NOT IN (...) filters became state IN (live states) so ix_ops_ready can seek; new migration 0002 adds partial index ix_ops_running (test: The_once_a_second_progress_queries_use_an_index_not_a_table_scan); global status counts add account_id IN (SELECT account_id FROM accounts) so they seek per account; staging cleanup uses CROSS JOIN to start from the (empty) local_files; idle queue workers back off from 0.5 s to 1.5 s after 20 empty polls and run the dependency resolver every 5 s; the progress timer keeps one connection; StatusChanged broadcast every 4 s instead of 2 s.
+- Result (3-minute average, 2 accounts, ~15k items, Tray running): Core 0.81%, Tray 0.65%, Core 130 MB. All unit tests and the live cross-account move still pass.
+- A one-off failure of CacheRepositoryTests.Delete_returns_the_path_and_cascades_blocks was seen once and did not repeat in 4 reruns; not investigated further.

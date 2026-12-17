@@ -19,8 +19,22 @@ public sealed class SchemaTests : IDisposable
 
     [Fact] public void Migration_sets_user_version_and_is_idempotent()
     {
-        Assert.Equal(1, Database.Migrate(_c));
-        Assert.Equal(1L, Q("PRAGMA user_version"));
+        Assert.Equal(2, Database.Migrate(_c));
+        Assert.Equal(2L, Q("PRAGMA user_version"));
+    }
+
+    [Fact] public void The_once_a_second_progress_queries_use_an_index_not_a_table_scan()
+    {
+        foreach (var sql in new[] {
+            "SELECT COALESCE(SUM(bytes_done),0) FROM operations WHERE state='RUNNING' AND kind IN ('UPLOAD_NEW','UPLOAD_UPDATE')",
+            "SELECT op_id,bytes_done,bytes_total FROM operations WHERE state='RUNNING' AND bytes_total>0" })
+        {
+            using var cmd = _c.CreateCommand(); cmd.CommandText = "EXPLAIN QUERY PLAN " + sql;
+            using var r = cmd.ExecuteReader(); var plan = "";
+            while (r.Read()) plan += r.GetString(3) + ";";
+            Assert.DoesNotContain("SCAN operations;", plan + ";");
+            Assert.Contains("ix_ops_running", plan);
+        }
     }
 
     [Fact] public void Pragmas_applied()

@@ -29,7 +29,7 @@ internal sealed class CoreService(CoreHost h) : ICoreApi
 
     private readonly ConcurrentDictionary<string, AddFlow> _flows = new();
     private readonly ConcurrentDictionary<string, DeleteToken> _tokens = new();
-    private Timer? _statusTimer, _rateTimer;
+    private Timer? _statusTimer, _rateTimer; private SqliteConnection? _rateConn;
     private long _lastUp, _lastDown; private double _upRate, _downRate;
     private readonly Dictionary<long, (long Done, DateTime At)> _lastProgress = new();
     public static readonly string Version = typeof(CoreService).Assembly.GetName().Version?.ToString(3) ?? "0.1.0";
@@ -50,7 +50,7 @@ internal sealed class CoreService(CoreHost h) : ICoreApi
         {
             try
             {
-                using var c = Open();
+                var c = _rateConn ??= Open();   // one long-lived connection: opening one every second costs CPU
                 var up = Scalar(c, "SELECT COALESCE(SUM(bytes_done),0) FROM operations WHERE state='RUNNING' AND kind IN ('UPLOAD_NEW','UPLOAD_UPDATE')");
                 var down = BlockCacheFile.BytesFetchedTotal;
                 var du = Math.Max(0, up - _lastUp); var dd = Math.Max(0, down - _lastDown); _lastUp = up; _lastDown = down;
@@ -67,9 +67,9 @@ internal sealed class CoreService(CoreHost h) : ICoreApi
                 }
                 foreach (var k in _lastProgress.Keys.Where(k => !seen.Contains(k)).ToList()) _lastProgress.Remove(k);
             }
-            catch (Exception) { }
+            catch (Exception) { _rateConn?.Dispose(); _rateConn = null; }
         }, null, 1000, 1000);
-        _statusTimer = new Timer(_ => h.Ipc?.Broadcast("StatusChanged"), null, 2000, 2000);
+        _statusTimer = new Timer(_ => h.Ipc?.Broadcast("StatusChanged"), null, 4000, 4000);
     }
 
     // ---------- status ----------
@@ -81,9 +81,9 @@ internal sealed class CoreService(CoreHost h) : ICoreApi
         if (h.Auth is null) warnings.Add("Import your Google OAuth client to add accounts.");
         using (var cmd = Cmd(c, "SELECT label,state FROM accounts WHERE state IN ('AUTH_REQUIRED','ERROR','FULL')"))
         using (var r = cmd.ExecuteReader()) while (r.Read()) warnings.Add($"{r.GetString(0)}: {r.GetString(1)}");
-        var running = (int)Scalar(c, "SELECT count(*) FROM operations WHERE state='RUNNING'");
-        var queued = (int)Scalar(c, "SELECT count(*) FROM operations WHERE state IN ('PENDING','WAIT_RETRY','WAIT_BUDGET','BLOCKED')");
-        var failed = (int)Scalar(c, "SELECT count(*) FROM operations WHERE state='FAILED'");
+        var running = (int)Scalar(c, "SELECT count(*) FROM operations WHERE state='RUNNING' AND account_id IN (SELECT account_id FROM accounts)");
+        var queued = (int)Scalar(c, "SELECT count(*) FROM operations WHERE state IN ('PENDING','WAIT_RETRY','WAIT_BUDGET','BLOCKED') AND account_id IN (SELECT account_id FROM accounts)");
+        var failed = (int)Scalar(c, "SELECT count(*) FROM operations WHERE state='FAILED' AND account_id IN (SELECT account_id FROM accounts)");
         var conflicts = (int)Scalar(c, "SELECT count(*) FROM conflicts WHERE resolved=0");
         var crawling = Scalar(c, "SELECT count(*) FROM accounts WHERE state IN ('ADDING','CRAWLING')") > 0;
         return new CoreStatus(h.Letter, new SyncControl(c).GlobalPaused, Version, warnings, h.Mgr.CacheDirectory, running, queued, failed, conflicts, crawling, _upRate, _downRate);

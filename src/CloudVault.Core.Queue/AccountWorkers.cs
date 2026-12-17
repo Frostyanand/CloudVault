@@ -29,14 +29,22 @@ public sealed class AccountWorkers(string dbPath, string accountId, IDriveGatewa
         var exec = new OperationExecutor(c, accountId, gateway, options) { Log = Log, Warn = Warn };
         var resolver = new DependencyResolver(c);
         var sync = new SyncControl(c);
+        var idle = 0; var nextResolve = DateTime.MinValue;
         while (!_cts.IsCancellationRequested)
         {
             try
             {
-                if (metadata) foreach (var n in resolver.Resolve(accountId)) Warn?.Invoke("warning", n.Title, n.Body);
+                // dependency resolving is bookkeeping, not latency-critical: every 5 s is plenty
+                if (metadata && DateTime.UtcNow >= nextResolve)
+                {
+                    foreach (var n in resolver.Resolve(accountId)) Warn?.Invoke("warning", n.Title, n.Body);
+                    nextResolve = DateTime.UtcNow.AddSeconds(5);
+                }
                 var paused = sync.IsPaused(accountId) || sync.NeedsSignIn(accountId);
                 var op = ops.Claim(accountId, DateTimeOffset.UtcNow, paused, metadata);
-                if (op is null) { await Task.Delay(500, _cts.Token).ConfigureAwait(false); continue; }
+                // poll quickly while work is flowing, back off to 1.5 s once the queue has been empty for a while (idle CPU)
+                if (op is null) { idle++; await Task.Delay(idle < 20 ? 500 : 1500, _cts.Token).ConfigureAwait(false); continue; }
+                idle = 0;
                 await exec.RunAsync(op, _cts.Token).ConfigureAwait(false);
                 try { ops.WriteHistory(op.OpId); } catch (SqliteException) { }
                 OpFinished?.Invoke();
