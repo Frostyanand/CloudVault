@@ -92,3 +92,7 @@ App icon (hexagon mark from the owner's logo) on the exe and every window; flyou
 
 ## D-036 Read-ahead defaults kept (spike S4, reduced)
 - Measured on a 40 MB file only (uplink too slow for 1 GB, see docs/SPIKES.md S4): 4 streams x 16 MiB gave 11 MB/s, 8 streams no better, 4 MiB chunks worse, one 64 MiB request best at 16 MB/s. Defaults unchanged; revisit with a multi-GB file. Note: 'free up space' skips files read in the last 60 s, so benchmarks must wait 60 s between reads.
+
+## D-037 Drive name and letter in Settings
+- Explorer showed "vault (\\cloudvault) (Y:)" because the drive is a network-style mount with a fixed prefix. The prefix is now \cloudvault\<label> (label made UNC-safe: invalid characters and spaces become "-"), and Core writes a per-user display label (HKCU ...\Explorer\MountPoints2\##cloudvault#<share>\_LabelFromReg) so Explorer shows "<label> (Y:)". Stale labels from earlier names are removed. Checked through Shell.Application: "CloudVault (Y:)" and, after renaming, "My Cloud Drive (Y:)".
+- Settings page: new Drive name box (1-32 characters, no \ / : * ? " < > |) and the drive letter is now a dropdown of free letters plus the one CloudVault holds (it used to be free text and preselected the busy Z:). Both apply after a restart; a Restart CloudVault now button appears after saving. The restart button was not clicked in a live run, only its pieces (name change at startup) were checked.
