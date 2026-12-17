@@ -6,6 +6,7 @@
         <StackPanel Margin="0,0,22,20" MaxWidth="760" HorizontalAlignment="Left">
             <TextBlock Text="Settings" Style="{StaticResource PageTitle}"/>
             <TextBlock x:Name="Notice" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+            <TextBlock Text="Change what you need, then click Save settings at the bottom of this page." Style="{StaticResource Muted}" TextWrapping="Wrap"/>
 
             <TextBlock Text="Cache" Style="{StaticResource Section}"/>
             <Border Style="{StaticResource Card}">

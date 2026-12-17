@@ -14,6 +14,9 @@ public abstract class PageBase : UserControl
 
     public abstract Task ReloadAsync();
 
+    /// <summary>Whether the dashboard may reload this page on every status change. Pages with editable fields turn it off so typing is never overwritten.</summary>
+    public virtual bool AutoRefresh => true;
+
     /// <summary>Runs a Core call; shows its message instead of crashing when it fails.</summary>
     protected static async Task<bool> Do(Func<ICoreApi, Task> call, string? failTitle = null)
     {

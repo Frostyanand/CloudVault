@@ -43,7 +43,7 @@ public partial class DashboardWindow : Window
 
     private async void ReloadSoon()
     {
-        if ((DateTime.UtcNow - _lastReload).TotalSeconds < 2 || _current is null) return;
+        if ((DateTime.UtcNow - _lastReload).TotalSeconds < 2 || _current is null || !_current.AutoRefresh) return;
         _lastReload = DateTime.UtcNow; await _current.ReloadAsync();
     }
 

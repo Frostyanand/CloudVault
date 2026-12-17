@@ -13,6 +13,9 @@ public partial class SettingsPage : PageBase
     private CloudVaultConfig? _cfg; private bool _loading; private CacheLocationCheck? _check;
     public SettingsPage() => InitializeComponent();
 
+    /// <summary>Settings load once (and again after a save or restart); a refresh in between would throw away what the user is typing.</summary>
+    public override bool AutoRefresh => _cfg is null;
+
     public override async Task ReloadAsync()
     {
         _loading = true;
