@@ -77,6 +77,15 @@ public sealed class TrayController : IDisposable
 
     public void Toast(NotificationInfo n)
     {
+        // Windows toast (respects Focus Assist); the tray balloon is only the fallback if toasts are unavailable.
+        try
+        {
+            var b = new Microsoft.Toolkit.Uwp.Notifications.ToastContentBuilder().AddText(n.Title);
+            if (!string.IsNullOrEmpty(n.Body)) b.AddText(n.Body);
+            b.Show();
+            return;
+        }
+        catch { }
         var icon = n.Level switch { "warning" => NotificationIcon.Warning, "error" => NotificationIcon.Error, _ => NotificationIcon.Info };
         try { _icon.ShowNotification(n.Title, n.Body, icon); } catch { }
     }

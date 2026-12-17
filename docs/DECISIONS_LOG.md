@@ -75,3 +75,6 @@ App icon (hexagon mark from the owner's logo) on the exe and every window; flyou
 - The VM has no Google sign-in, so app tests that need a real mount run on the host against a test account (Y:\darknessanonymous37). VLC 3.0.24 portable zip (SHA-256 checked against a second mirror) is unpacked to artifacts\vlc (git-ignored). scripts\test_vlc.ps1 writes a 5 MB WAV to the drive, has VLC seek and transcode it to an mp3 on the drive, decodes that back and removes the folder (Drive trash). Result: 6/6 pass.
 - VLC's dummy interface does not quit after a --sout job (also on a local disk), so the script ends it when the output file stops growing.
 - Office cannot be tested (no licence); its safe-save pattern is covered by FsCompat tests.
+
+## D-033 Real Windows toasts
+- Tray notifications now use Microsoft.Toolkit.Uwp.Notifications (spec 20.2), with the tray balloon as fallback. Tray targets net10.0-windows10.0.19041.0 (needed for the WinRT types); OutputPath is pinned to bin\<cfg>\net10.0-windows so the launcher, installer and scripts are unchanged. Toolkit registers the toast app id on first use (no installer step needed). Dev check: Tray.exe --toast-test. Only checked that the identity registers and nothing throws; appearance was not inspected on screen.

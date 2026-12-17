@@ -51,6 +51,7 @@ public partial class App : Application
             }
         });
         if (e.Args.Contains("--dashboard")) ShowDashboard();
+        if (e.Args.Contains("--toast-test")) Tray.Toast(new CloudVault.Contracts.NotificationInfo("info", "CloudVault test notification", "If you can see this, toasts work.", null));
         if (e.Args.Contains("--screenshots")) _ = Task.Run(async () => { await Task.Delay(6000); await Dispatcher.InvokeAsync(() => Screenshots.RunAsync(this)); });
     }
 
