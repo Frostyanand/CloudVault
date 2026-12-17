@@ -11,6 +11,8 @@ Check 'start menu shortcut exists' { Test-Path (Join-Path $env:APPDATA 'Microsof
 # (LeastPrivilege is the default, so Windows does not write it back; absence of HighestAvailable is the check)
 Check 'logon task registered, least privilege' { $x = schtasks /Query /TN $task /XML | Out-String; ($x -match 'LogonTrigger') -and ($x -notmatch 'HighestAvailable') }
 Check 'core is running after install' { Wait-Until { Get-Process CloudVault.Core -ErrorAction SilentlyContinue } 30 }
+Check 'core has no console window (runs in the background)' { $c = Get-Process CloudVault.Core -ErrorAction SilentlyContinue | Select-Object -First 1; $kids = Get-CimInstance Win32_Process -Filter "ParentProcessId=$($c.Id)" -ErrorAction SilentlyContinue | Where-Object Name -eq 'conhost.exe'; ($c.MainWindowHandle -eq 0) -and -not $kids }
+Check 'no console process is running for core' { -not (Get-Process conhost,cmd,powershell -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like '*CloudVault*' }) }
 Check 'tray is running after install' { Wait-Until { Get-Process CloudVault.Tray -ErrorAction SilentlyContinue } 30 }
 Check 'a drive letter is mounted within 15 s' { Wait-Until { (Get-PSDrive -PSProvider FileSystem | Where-Object { $_.DisplayRoot -like '\\cloudvault*' }) } 15 }
 Check 'core comes back within 60 s after being killed' {

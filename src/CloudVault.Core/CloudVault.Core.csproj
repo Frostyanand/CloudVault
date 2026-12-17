@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <ApplicationIcon>..\CloudVault.Tray\Assets\app.ico</ApplicationIcon>
-    <OutputType>Exe</OutputType>
+    <OutputType>WinExe</OutputType>
     <AssemblyName>CloudVault.Core</AssemblyName>
   </PropertyGroup>
   <ItemGroup>

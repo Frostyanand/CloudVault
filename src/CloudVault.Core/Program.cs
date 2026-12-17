@@ -4,6 +4,8 @@ using CloudVault.Core.Domain.Config;
 using CloudVault.Core.FileSystem;
 using Fsp;
 
+if (!args.Contains("--run") && !args.Contains("--background")) CloudVault.Core.ConsoleAttach.ForCommandLine();
+
 // Phase 0/1 spike host: mounts a demo index so the WinFsp pipeline can be verified end to end.
 // usage: CloudVault.Core --demo [dbPath]
 if (args.Contains("--demo"))

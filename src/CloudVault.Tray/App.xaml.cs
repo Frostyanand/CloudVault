@@ -94,6 +94,8 @@ public partial class App : Application
     {
         _userExited = false; var ok = CoreLauncher.Start();
         for (var i = 0; i < 30 && ok && !Conn.IsConnected; i++) await Task.Delay(500);
-        return ok;
+        if (!ok || !Conn.IsConnected)
+            MessageBox.Show("CloudVault could not start the drive service.\n\nIf it keeps happening, open Task Manager, end any CloudVault.Core process, and try again. Details are in the log folder %LOCALAPPDATA%\\CloudVault\\logs.", "CloudVault", MessageBoxButton.OK, MessageBoxImage.Warning);
+        return ok && Conn.IsConnected;
     }
 }
