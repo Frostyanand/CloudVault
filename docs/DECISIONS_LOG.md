@@ -70,3 +70,8 @@ Found by the first live cross-account run (`scripts/test_xaccount.py`): files th
 
 ## D-031 - UI polish round (2026-12-17)
 App icon (hexagon mark from the owner's logo) on the exe and every window; flyout redone as a rounded card with shadow, full-width buttons; Add-account dialog now ends with "Done" instead of a lingering "Cancel".
+
+## D-032 VLC app-compat check run on the host, not in the VM
+- The VM has no Google sign-in, so app tests that need a real mount run on the host against a test account (Y:\darknessanonymous37). VLC 3.0.24 portable zip (SHA-256 checked against a second mirror) is unpacked to artifacts\vlc (git-ignored). scripts\test_vlc.ps1 writes a 5 MB WAV to the drive, has VLC seek and transcode it to an mp3 on the drive, decodes that back and removes the folder (Drive trash). Result: 6/6 pass.
+- VLC's dummy interface does not quit after a --sout job (also on a local disk), so the script ends it when the output file stops growing.
+- Office cannot be tested (no licence); its safe-save pattern is covered by FsCompat tests.
