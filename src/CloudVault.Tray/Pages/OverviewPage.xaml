@@ -1,0 +1,57 @@
+<local:PageBase x:Class="CloudVault.Tray.Pages.OverviewPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="clr-namespace:CloudVault.Tray.Pages"
+      xmlns:s="clr-namespace:CloudVault.Tray.Services">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,22,20">
+            <TextBlock Text="Overview" Style="{StaticResource PageTitle}"/>
+            <TextBlock x:Name="Sub" Style="{StaticResource Muted}" Margin="0,0,0,10"/>
+            <ItemsControl x:Name="Cards">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Label}" FontSize="16" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Email}" Style="{StaticResource Muted}"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Style="{StaticResource Chip}" VerticalAlignment="Top" Margin="0,0,12,0"><TextBlock Text="{Binding StateText}" FontSize="12"/></Border>
+                                    <ToggleButton Grid.Column="2" Content="Pause" IsChecked="{Binding Paused, Mode=OneWay}" Padding="14,4" VerticalAlignment="Top" Tag="{Binding AccountId}" Click="OnTogglePause"/>
+                                </Grid>
+                                <s:UsageBar Margin="0,14,0,6" Drive="{Binding DriveFraction}" Other="{Binding OtherFraction}" Trash="{Binding TrashFraction}"/>
+                                <TextBlock><Run Text="{Binding UsageText, Mode=OneWay}"/><Run Text="   ·   "/><Run Text="{Binding FreeText, Mode=OneWay}"/></TextBlock>
+                                <TextBlock Text="{Binding BreakdownText}" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0"/>
+                                <TextBlock Text="{Binding UploadedText}" Style="{StaticResource Muted}" FontSize="12" Margin="0,8,0,0"/>
+                                <TextBlock Text="{Binding QueueText}" Style="{StaticResource Muted}" FontSize="12"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border x:Name="EmptyCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock Text="No accounts yet" FontSize="16" FontWeight="SemiBold"/>
+                    <TextBlock Text="Add your first Google account in Accounts. Each account appears as its own folder on the drive." Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,10"/>
+                    <Button Content="Add an account" HorizontalAlignment="Left" Padding="14,6" Click="OnGoAccounts"/>
+                </StackPanel>
+            </Border>
+            <Border x:Name="CombinedCard" Style="{StaticResource Card}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Combined (each account's space is separate)" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="Combined" Margin="0,6,0,0"/>
+                    <TextBlock Text="This is only a total for your information. A file never moves to another account on its own." Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Local cache" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="CacheText" Margin="0,6,0,0"/>
+                    <TextBlock x:Name="CacheSub" Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</local:PageBase>

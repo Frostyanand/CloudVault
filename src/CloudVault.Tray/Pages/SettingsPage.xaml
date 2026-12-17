@@ -1,0 +1,68 @@
+<local:PageBase x:Class="CloudVault.Tray.Pages.SettingsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="clr-namespace:CloudVault.Tray.Pages">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,22,20" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="Settings" Style="{StaticResource PageTitle}"/>
+            <TextBlock x:Name="Notice" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+
+            <TextBlock Text="Cache" Style="{StaticResource Section}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Where downloaded file data is kept on this PC (the drive must be NTFS)." Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBox x:Name="CacheDir" LostFocus="OnCacheDirChanged"/>
+                        <Button Grid.Column="1" Content="Browse..." Margin="8,0,0,0" Padding="14,4" Click="OnBrowse"/>
+                    </Grid>
+                    <TextBlock x:Name="CacheCheck" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                    <TextBlock Text="Cache size limit" Margin="0,14,0,0"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <Slider x:Name="SizeSlider" Minimum="1" Maximum="1000" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSize"/>
+                        <TextBlock x:Name="SizeText" Grid.Column="1" Width="110" TextAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                    <TextBlock x:Name="SizeHelp" Style="{StaticResource Muted}" FontSize="12"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <TextBlock Text="Always keep free on that disk (GB)" VerticalAlignment="Center"/>
+                        <TextBox x:Name="MinFree" Width="70" Margin="10,0,0,0"/>
+                    </StackPanel>
+                    <TextBlock Text="When the limit is reached the least recently used files are removed from the cache. Files kept offline and files still waiting to upload are never removed." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="General" Style="{StaticResource Section}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Drive letter" VerticalAlignment="Center" Width="190"/>
+                        <TextBox x:Name="Letter" Width="60"/>
+                        <TextBlock x:Name="LetterNow" Style="{StaticResource Muted}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="CloudVault never uses a letter that is already taken; if yours is busy it picks another." Style="{StaticResource Muted}" FontSize="12" Margin="190,2,0,10"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="Tray icon click" VerticalAlignment="Center" Width="190"/>
+                        <ComboBox x:Name="LeftClick" Width="240"><ComboBoxItem Tag="openFlyout" Content="Open the small panel"/><ComboBoxItem Tag="togglePause" Content="Pause or resume sync"/></ComboBox>
+                    </StackPanel>
+                    <CheckBox x:Name="StartAtLogon" Content="Start CloudVault when I sign in" Margin="0,0,0,10"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="Daily upload limit per account (GB)" VerticalAlignment="Center" Width="250"/>
+                        <TextBox x:Name="Budget" Width="70"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Log detail" VerticalAlignment="Center" Width="190"/>
+                        <ComboBox x:Name="LogLevel" Width="160"><ComboBoxItem Content="Information"/><ComboBoxItem Content="Debug"/><ComboBoxItem Content="Warning"/></ComboBox>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                <Button Content="Save settings" Padding="20,7" Click="OnSave"/>
+                <Button Content="Open logs folder" Padding="14,7" Margin="10,0,0,0" Click="OnLogs"/>
+                <Button Content="Export diagnostics..." Padding="14,7" Margin="8,0,0,0" Click="OnDiag"/>
+            </StackPanel>
+            <TextBlock x:Name="SaveMsg" Margin="0,10,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+    </ScrollViewer>
+</local:PageBase>

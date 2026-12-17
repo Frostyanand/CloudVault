@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="winfsp.net" />
+    <ProjectReference Include="..\CloudVault.Core.Domain\CloudVault.Core.Domain.csproj" />
+    <ProjectReference Include="..\CloudVault.Core.Data\CloudVault.Core.Data.csproj" />
+    <ProjectReference Include="..\CloudVault.Core.Cache\CloudVault.Core.Cache.csproj" />
+  </ItemGroup>
+</Project>

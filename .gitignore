@@ -1,0 +1,12 @@
+*.corrupt-*
+*.db
+*.user
+.vs/
+artifacts/
+bin/
+oauth_client*.json
+obj/
+publish/
+scripts/vm/vm.local.json
+secrets/
+installer/prereq/*.msi

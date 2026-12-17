@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ApplicationIcon>..\CloudVault.Tray\Assets\app.ico</ApplicationIcon>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>CloudVault.Core</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CloudVault.Core.Domain\CloudVault.Core.Domain.csproj" />
+    <ProjectReference Include="..\CloudVault.Contracts\CloudVault.Contracts.csproj" />
+    <ProjectReference Include="..\CloudVault.Core.Ipc\CloudVault.Core.Ipc.csproj" />
+    <ProjectReference Include="..\CloudVault.Core.Google\CloudVault.Core.Google.csproj" />
+    <ProjectReference Include="..\CloudVault.Core.Index\CloudVault.Core.Index.csproj" />
+    <ProjectReference Include="..\CloudVault.Core.Queue\CloudVault.Core.Queue.csproj" />
+    <ProjectReference Include="..\CloudVault.Core.Data\CloudVault.Core.Data.csproj" />
+    <ProjectReference Include="..\CloudVault.Core.Cache\CloudVault.Core.Cache.csproj" />
+    <ProjectReference Include="..\CloudVault.Core.FileSystem\CloudVault.Core.FileSystem.csproj" />
+  </ItemGroup>
+</Project>

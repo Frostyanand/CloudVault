@@ -1,0 +1,47 @@
+<local:PageBase x:Class="CloudVault.Tray.Pages.ConflictsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="clr-namespace:CloudVault.Tray.Pages">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,22,20">
+            <TextBlock Text="Conflicts &amp; recovered files" Style="{StaticResource PageTitle}"/>
+            <TextBlock Text="CloudVault never overwrites either version. When a file changed in two places, both are kept." Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+            <TextBlock Text="Conflicts" Style="{StaticResource Section}"/>
+            <ItemsControl x:Name="Conflicts">
+                <ItemsControl.ItemTemplate><DataTemplate>
+                    <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Path}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="Open folder" Padding="12,4" Margin="0,0,6,0" Tag="{Binding Id}" Click="OnOpenFolder"/>
+                                <Button Content="Keep mine" Padding="12,4" Margin="0,0,6,0" Tag="{Binding Id}" Click="OnKeepMine" ToolTip="Your version replaces the other one; the copy goes to Drive's Trash."/>
+                                <Button Content="Keep theirs" Padding="12,4" Margin="0,0,6,0" Tag="{Binding Id}" Click="OnKeepTheirs" ToolTip="The version on Google stays; your copy goes to Drive's Trash."/>
+                                <Button Content="Keep both" Padding="12,4" Tag="{Binding Id}" Click="OnKeepBoth" ToolTip="Leave both files and dismiss this."/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="NoConflicts" Text="No conflicts." Style="{StaticResource Muted}"/>
+            <TextBlock Text="Recovered files" Style="{StaticResource Section}"/>
+            <TextBlock Text="Files found in CloudVault's waiting area after an unexpected stop that could not be matched to a file on the drive." Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+            <ItemsControl x:Name="Recovered">
+                <ItemsControl.ItemTemplate><DataTemplate>
+                    <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" FontSize="12"/></StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="Open" Padding="12,4" Margin="0,0,6,0" Tag="{Binding Path}" Click="OnOpenRecovered"/>
+                                <Button Content="Save as..." Padding="12,4" Margin="0,0,6,0" Tag="{Binding Path}" Click="OnSaveRecovered"/>
+                                <Button Content="Discard" Padding="12,4" Tag="{Binding Path}" Click="OnDiscardRecovered"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="NoRecovered" Text="Nothing to recover." Style="{StaticResource Muted}"/>
+        </StackPanel>
+    </ScrollViewer>
+</local:PageBase>

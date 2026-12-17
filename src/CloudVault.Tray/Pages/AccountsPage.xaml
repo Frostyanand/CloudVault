@@ -1,0 +1,49 @@
+<local:PageBase x:Class="CloudVault.Tray.Pages.AccountsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="clr-namespace:CloudVault.Tray.Pages">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,22,20">
+            <TextBlock Text="Accounts" Style="{StaticResource PageTitle}"/>
+            <TextBlock Text="Each Google account becomes its own folder on the drive. Use only accounts you own." Style="{StaticResource Muted}"/>
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,12">
+                <Button x:Name="AddBtn" Content="Add account" Padding="16,7" Click="OnAdd"/>
+                <Button Content="Import Google OAuth client..." Padding="14,7" Margin="8,0,0,0" Click="OnImport"/>
+            </StackPanel>
+            <TextBlock x:Name="ClientNote" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+            <ItemsControl x:Name="List">
+                <ItemsControl.ItemTemplate><DataTemplate>
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Label}" FontSize="16" FontWeight="SemiBold"/>
+                                    <Border Style="{StaticResource Chip}" Margin="10,0,0,0"><TextBlock Text="{Binding StateText}" FontSize="12"/></Border>
+                                </StackPanel>
+                                <TextBlock Text="{Binding Email}" Style="{StaticResource Muted}"/>
+                                <TextBlock Text="{Binding UsageText}" Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Content="Sign in again" Padding="12,5" Margin="0,0,6,0" Tag="{Binding AccountId}" Click="OnReauth"/>
+                                <Button Content="Rename" Padding="12,5" Margin="0,0,6,0" Tag="{Binding AccountId}" Click="OnRename"/>
+                                <Button Content="Disconnect" Padding="12,5" Tag="{Binding AccountId}" Click="OnDisconnect"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="Move between accounts" Style="{StaticResource Section}"/>
+            <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="Copies files to another account, checks every file arrived intact, and only then moves the originals to that account's Trash. This is the safe way to move large amounts of data." Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="Move a folder..." Padding="14,6" Click="OnMoveFolder"/>
+                        <Button Content="Move files..." Padding="14,6" Margin="8,0,0,0" Click="OnMoveFiles"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <TextBlock Text="Never connect a billing or business admin account you do not own. CloudVault only reads and writes your own Drive files." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
+        </StackPanel>
+    </ScrollViewer>
+</local:PageBase>

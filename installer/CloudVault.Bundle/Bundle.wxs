@@ -1,0 +1,16 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Bundle Name="CloudVault" Version="$(ProductVersion)" Manufacturer="CloudVault" UpgradeCode="0d2c7a8e-5b1f-4f55-8a3e-6a4c1e9b7f20">
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense" LicenseUrl="https://opensource.org/license/mit" SuppressOptionsUI="yes" />
+    </BootstrapperApplication>
+
+    <!-- WinFsp 2.0 or newer, per-machine: the only step that asks for administrator rights, and only when it is missing. -->
+    <util:RegistrySearch Id="WinFspDir" Variable="WinFspDir" Root="HKLM" Key="SOFTWARE\WOW6432Node\WinFsp" Value="InstallDir" Result="exists" Bitness="always64" />
+
+    <Chain>
+      <MsiPackage Id="WinFsp" SourceFile="$(WinFspMsi)" Name="winfsp.msi" Permanent="yes" Vital="yes" InstallCondition="NOT WinFspDir" Visible="no" ForcePerMachine="yes" />
+      <!-- default features of the WinFsp MSI are Main + Core; the developer files are off (Level 1000) -->
+      <MsiPackage Id="CloudVault" SourceFile="$(MsiPath)" Vital="yes" Visible="no" />
+    </Chain>
+  </Bundle>
+</Wix>

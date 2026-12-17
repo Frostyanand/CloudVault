@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\CloudVault.Contracts\CloudVault.Contracts.csproj" />
+    <PackageReference Include="StreamJsonRpc" />
+  </ItemGroup>
+</Project>

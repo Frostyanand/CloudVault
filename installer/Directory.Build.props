@@ -1,0 +1,3 @@
+<Project>
+  <!-- The installer is built by WiX, not by the C# settings used elsewhere in the repo. -->
+</Project>

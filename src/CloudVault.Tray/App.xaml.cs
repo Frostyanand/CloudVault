@@ -1,0 +1,95 @@
+using System.Diagnostics;
+using System.Windows;
+using CloudVault.Tray.Services;
+using CloudVault.Tray.Views;
+using Microsoft.Win32;
+
+namespace CloudVault.Tray;
+
+public partial class App : Application
+{
+    private Mutex? _single;
+    public CoreConnection Conn { get; private set; } = null!;
+    public AppState State { get; private set; } = null!;
+    public TrayController Tray { get; private set; } = null!;
+    public UpdateChecker Updates { get; private set; } = null!;
+    public static new App Current => (App)Application.Current;
+    private DashboardWindow? _dash;
+    private FlyoutWindow? _flyout;
+    private bool _userExited;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        // every window (dashboard, dialogs) shows the CloudVault icon instead of the default one
+        var appIcon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/app.png"));
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => { if (s is Window w && w.Icon is null) w.Icon = appIcon; }));
+        // Explorer right-click verbs run as a separate short-lived process and never show the tray
+        if (e.Args.Length >= 2 && ShellCommand.Switches.Contains(e.Args[0]))
+        {
+            _ = ShellCommand.RunAsync(e.Args[0], e.Args[1]).ContinueWith(t => Dispatcher.Invoke(() => Shutdown(t.IsCompletedSuccessfully ? t.Result : 3)));
+            return;
+        }
+        _single = new Mutex(true, @"Local\CloudVault.Tray", out var first);
+        if (!first) { Shutdown(); return; }
+        Theme.Apply(this);
+        SystemEvents.UserPreferenceChanged += (_, _) => Dispatcher.Invoke(() => { Theme.Apply(this); });
+        Conn = new CoreConnection(); State = new AppState(Conn, Dispatcher);
+        Tray = new TrayController(this); Tray.Show();
+        Updates = new UpdateChecker(State, Conn);
+        Conn.NotificationReceived += n => Dispatcher.Invoke(() => Tray.Toast(n));
+        Conn.Start();
+        // start Core when it is not running (spec 21.1); the watchdog below keeps it alive unless the user chose Exit
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(1500);
+            if (!Conn.IsConnected) CoreLauncher.Start();
+            while (true)
+            {
+                await Task.Delay(10_000);
+                if (!_userExited && !Conn.IsConnected && !Process.GetProcessesByName("CloudVault.Core").Any()) CoreLauncher.Start();
+            }
+        });
+        if (e.Args.Contains("--dashboard")) ShowDashboard();
+        if (e.Args.Contains("--screenshots")) _ = Task.Run(async () => { await Task.Delay(6000); await Dispatcher.InvokeAsync(() => Screenshots.RunAsync(this)); });
+    }
+
+    public void ShowDashboard(string? page = null)
+    {
+        if (_dash is null || !_dash.IsLoaded) { _dash = new DashboardWindow(); _dash.Closed += (_, _) => _dash = null; }
+        _dash.Show(); if (_dash.WindowState == WindowState.Minimized) _dash.WindowState = WindowState.Normal;
+        if (page is not null) _dash.Navigate(page);
+        _dash.Activate();
+    }
+
+    public void ToggleFlyout()
+    {
+        if (_flyout is { IsVisible: true }) { _flyout.Close(); return; }
+        _flyout = new FlyoutWindow(); _flyout.Closed += (_, _) => _flyout = null; _flyout.ShowNearTray();
+    }
+
+    public void OpenDrive()
+    {
+        var letter = State.Status?.MountLetter;
+        if (!string.IsNullOrEmpty(letter)) Process.Start(new ProcessStartInfo("explorer.exe", letter + "\\") { UseShellExecute = true });
+    }
+
+    public async Task ExitAsync()
+    {
+        var running = Conn.IsConnected;
+        if (running)
+        {
+            var r = MessageBox.Show("Stop the drive too?\n\nYes: unmount the CloudVault drive and stop syncing.\nNo: close only this tray icon and keep the drive running.", "Exit CloudVault", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            if (r == MessageBoxResult.Cancel) return;
+            if (r == MessageBoxResult.Yes) { _userExited = true; try { await Conn.CallAsync(a => a.ExitCoreAsync()); } catch { } }
+        }
+        Tray.Dispose(); Conn.Dispose(); Shutdown();
+    }
+
+    public async Task<bool> StartCoreAsync()
+    {
+        _userExited = false; var ok = CoreLauncher.Start();
+        for (var i = 0; i < 30 && ok && !Conn.IsConnected; i++) await Task.Delay(500);
+        return ok;
+    }
+}

@@ -1,0 +1,62 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CloudVault.Contracts/CloudVault.Contracts.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/CloudVault.Core.Cache/CloudVault.Core.Cache.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/CloudVault.Core.Data/CloudVault.Core.Data.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/CloudVault.Core.Domain/CloudVault.Core.Domain.csproj" />
+    <Project Path="src/CloudVault.Core.FileSystem/CloudVault.Core.FileSystem.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/CloudVault.Core.Google/CloudVault.Core.Google.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/CloudVault.Core.Index/CloudVault.Core.Index.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/CloudVault.Core.Ipc/CloudVault.Core.Ipc.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/CloudVault.Core.Queue/CloudVault.Core.Queue.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/CloudVault.Core/CloudVault.Core.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="src/CloudVault.Tray/CloudVault.Tray.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CloudVault.Cache.Tests/CloudVault.Cache.Tests.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tests/CloudVault.Data.Tests/CloudVault.Data.Tests.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tests/CloudVault.Domain.Tests/CloudVault.Domain.Tests.csproj" />
+    <Project Path="tests/CloudVault.FileSystem.Tests/CloudVault.FileSystem.Tests.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tests/CloudVault.FsCompat.Tests/CloudVault.FsCompat.Tests.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tests/CloudVault.Google.Tests/CloudVault.Google.Tests.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tests/CloudVault.Index.Tests/CloudVault.Index.Tests.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tests/CloudVault.Ipc.Tests/CloudVault.Ipc.Tests.csproj">
+      <Platform Project="x64" />
+    </Project>
+    <Project Path="tests/CloudVault.Queue.Tests/CloudVault.Queue.Tests.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+</Solution>

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\CloudVault.Core.Domain\CloudVault.Core.Domain.csproj" />
+    <ProjectReference Include="..\CloudVault.Core.Google\CloudVault.Core.Google.csproj" />
+    <ProjectReference Include="..\CloudVault.Core.Data\CloudVault.Core.Data.csproj" />
+  </ItemGroup>
+</Project>

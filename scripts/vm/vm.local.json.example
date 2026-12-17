@@ -1,0 +1,8 @@
+{
+  "vmx": "D:\\VMs\\Win11-CloudVault\\Win11-CloudVault.vmx",
+  "snapshot": "clean-base",
+  "guestUser": "tester",
+  "guestPassword": "the-vm-password",
+  "vmEncryptionPassword": "only if VMware asked you to encrypt the VM; otherwise delete this line",
+  "vmrun": "C:\\Program Files (x86)\\VMware\\VMware Workstation\\vmrun.exe"
+}
