@@ -7,8 +7,9 @@
             <TextBlock Text="Accounts" Style="{StaticResource PageTitle}"/>
             <TextBlock Text="Each Google account becomes its own folder on the drive. Use only accounts you own." Style="{StaticResource Muted}"/>
             <StackPanel Orientation="Horizontal" Margin="0,12,0,12">
-                <Button x:Name="AddBtn" Content="Add account" Padding="16,7" Click="OnAdd"/>
-                <Button Content="Import Google OAuth client..." Padding="14,7" Margin="8,0,0,0" Click="OnImport"/>
+                <Button x:Name="AddBtn" Content="Continue with Google" Padding="16,7" Click="OnAdd"/>
+                <Button x:Name="AddOwnBtn" Content="Add account with my own client" Padding="14,7" Margin="8,0,0,0" Click="OnAddOwn"/>
+                <Button x:Name="ImportBtn" Content="Import my own OAuth client..." Padding="14,7" Margin="8,0,0,0" Click="OnImport"/>
             </StackPanel>
             <TextBlock x:Name="ClientNote" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10"/>
             <ItemsControl x:Name="List">

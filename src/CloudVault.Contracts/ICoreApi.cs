@@ -12,7 +12,9 @@ public interface ICoreApi
     Task PauseAccountAsync(string accountId); Task ResumeAccountAsync(string accountId);
     Task SyncNowAsync(string? accountId);
 
-    Task<string> BeginAddAccountAsync();
+    /// <param name="client">"builtin" (CloudVault's shared Google sign-in) or "own" (the OAuth client the user imported).</param>
+    Task<string> BeginAddAccountAsync(string client);
+    Task<SignInOptions> GetSignInOptionsAsync();
     Task<AddAccountProgress> GetAddAccountProgressAsync(string flowId);
     Task CancelAddAccountAsync(string flowId);
     Task ReauthenticateAsync(string accountId);

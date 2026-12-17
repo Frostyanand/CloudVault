@@ -4,6 +4,11 @@
     <OutputType>WinExe</OutputType>
     <AssemblyName>CloudVault.Core</AssemblyName>
   </PropertyGroup>
+  <!-- The CloudVault Google sign-in identity (owner-approved to ship publicly) is embedded at build time from a file that is never committed
+       (secrets/ is git-ignored). Builds without it, for example a contributor's, ask the user to import their own client instead. -->
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)..\..\secrets\oauth_client.json')">
+    <EmbeddedResource Include="..\..\secrets\oauth_client.json" LogicalName="cloudvault.builtin_oauth_client.json" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CloudVault.Core.Domain\CloudVault.Core.Domain.csproj" />
     <ProjectReference Include="..\CloudVault.Contracts\CloudVault.Contracts.csproj" />

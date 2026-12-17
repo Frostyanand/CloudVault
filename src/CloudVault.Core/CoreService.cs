@@ -23,7 +23,7 @@ internal sealed class CoreService(CoreHost h) : ICoreApi
 {
     private sealed record AddFlow(string FlowId, string AccountId, CancellationTokenSource Cts)
     {
-        public string Stage = "Starting"; public string? Email; public long Items; public bool Done; public string? Error;
+        public string Client = "own"; public string Stage = "Starting"; public string? Email; public long Items; public bool Done; public string? Error;
     }
     private sealed record DeleteToken(string AccountId, HashSet<string> Ids, DateTimeOffset Expires);
 
@@ -78,7 +78,7 @@ internal sealed class CoreService(CoreHost h) : ICoreApi
     {
         using var c = Open();
         var warnings = new List<string>(h.ConfigWarnings);
-        if (h.Auth is null) warnings.Add("Import your Google OAuth client to add accounts.");
+        if (h.Auth is null && h.BuiltInAuth is null) warnings.Add("Import your Google OAuth client to add accounts.");
         using (var cmd = Cmd(c, "SELECT label,state FROM accounts WHERE state IN ('AUTH_REQUIRED','ERROR','FULL')"))
         using (var r = cmd.ExecuteReader()) while (r.Read()) warnings.Add($"{r.GetString(0)}: {r.GetString(1)}");
         var running = (int)Scalar(c, "SELECT count(*) FROM operations WHERE state='RUNNING' AND account_id IN (SELECT account_id FROM accounts)");
@@ -124,6 +124,7 @@ internal sealed class CoreService(CoreHost h) : ICoreApi
     // ---------- accounts ----------
 
     public Task<bool> HasOAuthClientAsync() => Task.FromResult(h.Auth is not null);
+    public Task<SignInOptions> GetSignInOptionsAsync() => Task.FromResult(new SignInOptions(h.BuiltInAuth is not null, h.Auth is not null));
 
     public Task ImportOAuthClientAsync(string jsonPath) => Task.Run(() =>
     {
@@ -131,10 +132,11 @@ internal sealed class CoreService(CoreHost h) : ICoreApi
         ClientSecretStore.Import(h.DataDir, jsonPath); h.ReloadAuth(); Changed();
     });
 
-    public Task<string> BeginAddAccountAsync()
+    public Task<string> BeginAddAccountAsync(string client)
     {
-        if (h.Auth is null) throw new InvalidOperationException("Import your Google OAuth client first.");
-        var flow = new AddFlow(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString(), new CancellationTokenSource());
+        client = client == SignInMessages.BuiltIn ? SignInMessages.BuiltIn : SignInMessages.Own;
+        if (h.AuthFor(client) is null) throw new InvalidOperationException(client == SignInMessages.BuiltIn ? "This version of CloudVault has no built-in Google sign-in. Import your own OAuth client instead." : "Import your Google OAuth client first.");
+        var flow = new AddFlow(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString(), new CancellationTokenSource()) { Client = client };
         _flows[flow.FlowId] = flow;
         _ = Task.Run(() => AddAsync(flow));
         return Task.FromResult(flow.FlowId);
@@ -152,8 +154,9 @@ internal sealed class CoreService(CoreHost h) : ICoreApi
         {
             Exec(db, "INSERT INTO accounts(account_id,email,label,google_user_id,state,created_at,updated_at) VALUES(@a,@e,@e,'','ADDING',@t,@t)", ("@a", f.AccountId), ("@e", "pending-" + f.AccountId), ("@t", now));
             var store = new DpapiDataStore(f.AccountId, () => CoreHost.Blob(h.DbPath, f.AccountId), b => CoreHost.SaveBlob(h.DbPath, f.AccountId, b));
+            Exec(db, "UPDATE accounts SET oauth_client=@k WHERE account_id=@a", ("@k", f.Client), ("@a", f.AccountId));
             f.Stage = "Waiting for you to sign in with Google (5 minute limit)";
-            await h.Auth!.AuthorizeAsync(f.AccountId, store, null, f.Cts.Token).ConfigureAwait(false);
+            await h.AuthFor(f.Client)!.AuthorizeAsync(f.AccountId, store, null, f.Cts.Token).ConfigureAwait(false);
             f.Stage = "Reading account details";
             if (!await h.PrepareAccountAsync(f.AccountId, "pending", null, "CRAWLING").ConfigureAwait(false)) throw new InvalidOperationException("Sign-in did not complete.");
             var rt = h.Runtimes[f.AccountId];
@@ -177,7 +180,7 @@ internal sealed class CoreService(CoreHost h) : ICoreApi
         }
         catch (Exception e)
         {
-            f.Error = e is OperationCanceledException ? "Sign-in was cancelled or timed out." : SecretRedactor.Redact(e.Message);
+            f.Error = SignInMessages.For(e, f.Client, SecretRedactor.Redact);
             f.Stage = "Failed"; f.Done = true;
             if (h.Runtimes.TryRemove(f.AccountId, out var rt)) { rt.Stop(); if (rt.Workers is not null) await rt.Workers.StopAsync(); }
             try { PurgeAccountRows(db, f.AccountId); } catch (SqliteException) { }
@@ -196,8 +199,8 @@ internal sealed class CoreService(CoreHost h) : ICoreApi
 
     public Task ReauthenticateAsync(string accountId) => Task.Run(async () =>
     {
-        if (h.Auth is null) throw new InvalidOperationException("Import your Google OAuth client first.");
         using var db = Open();
+        var auth = h.AuthFor(h.ClientKindOf(accountId)) ?? throw new InvalidOperationException("The Google sign-in this account was added with is not available. Import that OAuth client again.");
         var email = Scalar0(db, "SELECT email FROM accounts WHERE account_id=@a", accountId);
         var perm = Scalar0(db, "SELECT google_user_id FROM accounts WHERE account_id=@a", accountId);
         var old = CoreHost.Blob(h.DbPath, accountId);
@@ -205,7 +208,7 @@ internal sealed class CoreService(CoreHost h) : ICoreApi
         try
         {
             using var signIn = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-            await h.Auth.AuthorizeAsync(accountId, store, email, signIn.Token).ConfigureAwait(false);
+            await auth.AuthorizeAsync(accountId, store, email, signIn.Token).ConfigureAwait(false);
             var label = Scalar0(db, "SELECT label FROM accounts WHERE account_id=@a", accountId); var root = Scalar0(db, "SELECT root_file_id FROM accounts WHERE account_id=@a", accountId);
             if (h.Runtimes.TryRemove(accountId, out var oldRt)) { oldRt.Stop(); if (oldRt.Workers is not null) await oldRt.Workers.StopAsync(); }
             await h.PrepareAccountAsync(accountId, label!, root, "ACTIVE");

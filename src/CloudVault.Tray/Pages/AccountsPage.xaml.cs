@@ -11,9 +11,12 @@ public partial class AccountsPage : PageBase
 
     public override async Task ReloadAsync()
     {
-        var has = await Get(c => c.HasOAuthClientAsync());
-        AddBtn.IsEnabled = has == true;
-        ClientNote.Text = has == true ? "" : has == false ? "To add accounts, first import the OAuth client file (client_secret_….json) you downloaded from Google Cloud. It is stored encrypted on this PC." : "CloudVault is not running.";
+        var o = await Get(c => c.GetSignInOptionsAsync());
+        AddBtn.IsEnabled = o?.BuiltInAvailable == true; AddOwnBtn.IsEnabled = o?.OwnClientImported == true;
+        ClientNote.Text = o is null ? "CloudVault is not running."
+            : o.BuiltInAvailable ? "\"Continue with Google\" uses CloudVault's shared Google sign-in. Google limits it to 100 people while it is unverified; if it says it is full, import your own OAuth client (Advanced) and use \"Add account with my own client\"."
+            : o.OwnClientImported ? "This version has no shared Google sign-in. Use \"Add account with my own client\"."
+            : "To add accounts, first import the OAuth client file (client_secret_….json) you downloaded from Google Cloud. It is stored encrypted on this PC.";
         await State.RefreshAsync(true);
     }
 
@@ -26,10 +29,13 @@ public partial class AccountsPage : PageBase
         await ReloadAsync();
     }
 
-    private async void OnAdd(object sender, RoutedEventArgs e)
+    private async void OnAdd(object sender, RoutedEventArgs e) => await AddAsync("builtin");
+    private async void OnAddOwn(object sender, RoutedEventArgs e) => await AddAsync("own");
+
+    private async Task AddAsync(string client)
     {
         string? flow;
-        try { flow = await Conn.QueryAsync(c => c.BeginAddAccountAsync()); } catch (Exception ex) { MessageBox.Show(ex.Message); return; }
+        try { flow = await Conn.QueryAsync(c => c.BeginAddAccountAsync(client)); } catch (Exception ex) { MessageBox.Show(ex.Message); return; }
         new AddAccountDialog(flow) { Owner = Window.GetWindow(this) }.ShowDialog();
         await ReloadAsync();
     }

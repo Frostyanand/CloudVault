@@ -41,7 +41,15 @@ public sealed class CoreHost
     internal WriteService Writes = null!;
     internal FileSystemHost Host = null!;
     internal IpcServer? Ipc;
-    internal AccountAuthenticator? Auth;
+    internal AccountAuthenticator? Auth;          // the client the user imported ("own")
+    internal AccountAuthenticator? BuiltInAuth;   // the client shipped with this build ("builtin"), if any
+    internal AccountAuthenticator? AuthFor(string kind) => kind == CloudVault.Core.Google.Auth.SignInMessages.BuiltIn ? BuiltInAuth : Auth;
+    internal string ClientKindOf(string accountId)
+    {
+        using var c = Database.Open(DbPath); using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT oauth_client FROM accounts WHERE account_id=@a"; cmd.Parameters.AddWithValue("@a", accountId);
+        return cmd.ExecuteScalar() as string ?? CloudVault.Core.Google.Auth.SignInMessages.Own;
+    }
     internal string? Letter;
     internal readonly ConcurrentDictionary<string, AccountRuntime> Runtimes = new();
     internal readonly ManualResetEventSlim Stop = new();
@@ -176,7 +184,11 @@ public sealed class CoreHost
         return 0;
     }
 
-    internal void ReloadAuth() => Auth = ClientSecretStore.Exists(DataDir) ? new AccountAuthenticator(ClientSecretStore.Load(DataDir)) : null;
+    internal void ReloadAuth()
+    {
+        Auth = ClientSecretStore.Exists(DataDir) ? new AccountAuthenticator(ClientSecretStore.Load(DataDir)) : null;
+        BuiltInAuth = BuiltInOAuthClient.TryLoad() is { } builtIn ? new AccountAuthenticator(builtIn) : null;
+    }
 
     internal long AccountFree(string acct)
     {
@@ -188,9 +200,10 @@ public sealed class CoreHost
     /// <summary>Loads the stored sign-in and creates the account's runtime (no network). Returns false when the account needs a new sign-in.</summary>
     internal async Task<bool> PrepareAccountAsync(string id, string label, string? root, string state)
     {
-        if (Auth is null) { Log.Warning("account {Label}: no OAuth client imported", label); Sync.SetState(id, "AUTH_REQUIRED", "no OAuth client"); return false; }
+        var auth = AuthFor(ClientKindOf(id));
+        if (auth is null) { Log.Warning("account {Label}: the Google sign-in client it was added with is not available", label); Sync.SetState(id, "AUTH_REQUIRED", "no OAuth client"); return false; }
         var store = new DpapiDataStore(id, () => Blob(DbPath, id), b => SaveBlob(DbPath, id, b));
-        var cred = await Auth.LoadAsync(id, store, default);
+        var cred = await auth.LoadAsync(id, store, default);
         var saved0 = AccountStates.FromDb(state);
         var start = cred is null ? AccountState.AuthRequired
                   : saved0 is AccountState.Adding or AccountState.Crawling or AccountState.Offline or AccountState.Error ? AccountState.Active   // re-probe on start

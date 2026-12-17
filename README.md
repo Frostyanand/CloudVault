@@ -36,15 +36,15 @@ Y:\                      <- one drive letter (you choose the letter and the name
 
 CloudVault talks only to Google (and, once a day, GitHub to look for a new release, which you can turn off). It has no server, telemetry or analytics, and the author never sees your data. It follows the Google API Services User Data Policy, including the Limited Use requirements, and uses Drive's Trash instead of permanent deletion. You use **your own** OAuth client; none is bundled.
 
-Because CloudVault needs the restricted `drive` scope, it is **not** verified by Google and is meant for personal or self-hosted use under your own Google Cloud project. The full, honest write-up is in [docs/GOOGLE_POLICY_COMPLIANCE.md](docs/GOOGLE_POLICY_COMPLIANCE.md); the privacy policy is in [site/privacy/index.html](site/privacy/index.html).
+CloudVault needs the restricted `drive` scope and is **not yet verified by Google**. Official releases include a shared "Continue with Google" sign-in, which Google limits to **100 people in total** until it is verified. If it is full, you can create your own Google Cloud OAuth client and use that instead. The full, honest write-up is in [docs/GOOGLE_POLICY_COMPLIANCE.md](docs/GOOGLE_POLICY_COMPLIANCE.md); the privacy policy is in [site/privacy/index.html](site/privacy/index.html).
 
 ## Install
 
 1. Download `CloudVault-Setup-1.0.0.exe` from the [Releases](https://github.com/Frostyanand/CloudVault/releases) page and check it against `SHA256SUMS.txt`. It installs [WinFsp](https://winfsp.dev) if missing (one admin prompt), then CloudVault itself (per-user).
-2. Create your own Google OAuth client ([docs/SETUP_GOOGLE.md](docs/SETUP_GOOGLE.md)) and import it when CloudVault first asks.
-3. Open CloudVault from the Start menu, then **Add account** and sign in with Google.
+2. CloudVault opens by itself. On the Accounts page choose **Continue with Google** and sign in (Google shows an "unverified app" screen: *Advanced*, then *Go to CloudVault*).
+3. If the shared sign-in is full, create your own OAuth client ([docs/SETUP_GOOGLE.md](docs/SETUP_GOOGLE.md)), choose **Import my own OAuth client**, then **Add account with my own client**.
 
-Google Cloud setup (one OAuth client you create yourself) is in [docs/SETUP_GOOGLE.md](docs/SETUP_GOOGLE.md). **Never link a billing account to that Cloud project.**
+Using your own OAuth client is optional: the steps are in [docs/SETUP_GOOGLE.md](docs/SETUP_GOOGLE.md). **Never link a billing account to that Cloud project.**
 
 ## Build from source
 

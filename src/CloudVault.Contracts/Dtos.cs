@@ -29,6 +29,9 @@ public sealed record DisconnectPreview(string AccountId, string Label, int Unsen
 public sealed record SettingsResult(IReadOnlyList<string> Warnings, bool RestartRequired);
 public sealed record CacheLocationCheck(bool Ok, string? Message, long FreeBytes, long MaxAllowedGb);
 
+/// <summary>Which ways of signing in this build offers: CloudVault's built-in Google sign-in, and/or a client the user imported.</summary>
+public sealed record SignInOptions(bool BuiltInAvailable, bool OwnClientImported);
+
 public sealed record AddAccountProgress(string FlowId, string Stage, string? Email, long Items, bool Done, string? Error);
 public sealed record NotificationInfo(string Level, string Title, string Body, string? Action);
 

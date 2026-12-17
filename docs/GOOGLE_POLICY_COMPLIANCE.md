@@ -6,7 +6,7 @@ CloudVault is a **local Windows program**. This page says exactly what it does w
 
 - A desktop app that uses the **Google Drive API v3** on behalf of the signed-in user, to show and sync that user's own Drive files as a Windows drive.
 - **There is no CloudVault server.** The author runs no backend, no analytics, no telemetry and no crash-upload service. Google data moves only between your PC and Google.
-- **You bring your own OAuth client.** Each user creates their own Google Cloud project and OAuth client ([SETUP_GOOGLE.md](SETUP_GOOGLE.md)) and imports it. No shared client ID or secret ships in this repository or the installer.
+- **Two ways to sign in.** Official releases include CloudVault's shared Google sign-in (an OAuth client ID owned by the author; Google treats desktop-app client secrets as non-confidential). You can instead create your own Google Cloud OAuth client ([SETUP_GOOGLE.md](SETUP_GOOGLE.md)) and import it. Either way, tokens stay on your PC and the author never receives them. Each account remembers which client signed it in.
 
 ## Scope requested
 
@@ -41,7 +41,7 @@ This is a **restricted scope**. See "Verification status" below.
 ## Verification status (be honest about it)
 
 - The restricted `drive` scope means that an OAuth client used by the **general public** needs Google's OAuth app verification and an annual third-party security assessment (CASA). **This project has not been through that and does not claim to be verified or approved by Google.**
-- The intended and supported model is therefore **personal / self-hosted use**: you create your own Google Cloud project, keep its consent screen in *Testing* (up to 100 test users, which can be you and your family) or use a Workspace *Internal* app, and sign in with your own accounts. Google warns about unverified apps in that mode; that is expected.
+- While unverified, the shared sign-in is published but unverified: Google shows an "unverified app" screen and allows at most **100 people in total, for the life of the project**. When that is used up, CloudVault tells the user the shared sign-in may be full and points them to the own-client path. Using your own client (Testing mode, up to 100 test users you add yourself) has no such shared limit.
 - Note that in *Testing* mode Google expires refresh tokens after 7 days, so you will have to sign in again weekly unless you publish your own client to Production (still unverified, with the usual warning screen and a 100-user cap).
 - Never link a billing account to the Cloud project; the Drive API is free to use at its quotas.
 - The privacy policy page is in [site/privacy/index.html](../site/privacy/index.html).
