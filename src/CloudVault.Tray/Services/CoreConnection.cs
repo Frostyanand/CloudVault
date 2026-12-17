@@ -19,6 +19,13 @@ public sealed class CoreConnection : ICoreEvents, IDisposable
 
     public void Start() => _ = Task.Run(LoopAsync);
 
+    /// <summary>A listener that throws must never end the reconnect loop: without it the tray would say "not running" for good.</summary>
+    private static void Safe(Action? handlers)
+    {
+        if (handlers is null) return;
+        foreach (var h in handlers.GetInvocationList().Cast<Action>()) { try { h(); } catch (Exception e) { App.LogCrash(e); } }
+    }
+
     private async Task LoopAsync()
     {
         var pipe = IpcServer.CurrentUserPipeName();
@@ -27,12 +34,12 @@ public sealed class CoreConnection : ICoreEvents, IDisposable
             try
             {
                 var c = await IpcClient.ConnectAsync(pipe, this, 1500, _cts.Token).ConfigureAwait(false);
-                _client = c; Connected?.Invoke();
+                _client = c; Safe(Connected);
                 try { await c.Completion.ConfigureAwait(false); } catch { }
             }
             catch (OperationCanceledException) { return; }
             catch { /* Core not running yet */ }
-            finally { if (_client is not null) { _client.Dispose(); _client = null; Disconnected?.Invoke(); } }
+            finally { if (_client is not null) { _client.Dispose(); _client = null; Safe(Disconnected); } }
             try { await Task.Delay(2000, _cts.Token).ConfigureAwait(false); } catch (OperationCanceledException) { return; }
         }
     }

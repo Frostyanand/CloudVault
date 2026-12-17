@@ -16,12 +16,19 @@ public static class IconFactory
         var bmp = Render(s); bmp.Freeze(); return Cache[s] = bmp;
     }
 
-    private static readonly Dictionary<TrayState, System.Drawing.Icon> Icons = new();
+    private static readonly Dictionary<TrayState, byte[]> IconBytes = new();
 
-    /// <summary>A real .ico (PNG-compressed) for the notification area.</summary>
+    /// <summary>
+    /// A real .ico (PNG-compressed) for the notification area. Every call returns a NEW Icon: the tray control disposes the icon it
+    /// is replaced with, so handing out a cached Icon object crashed the next time that state came back (for example Not running, Synced, Not running).
+    /// </summary>
     public static System.Drawing.Icon IconFor(TrayState s)
     {
-        if (Icons.TryGetValue(s, out var i)) return i;
+        lock (IconBytes) { if (!IconBytes.TryGetValue(s, out var cached)) IconBytes[s] = cached = BuildIcoBytes(s); return new System.Drawing.Icon(new MemoryStream(cached)); }
+    }
+
+    private static byte[] BuildIcoBytes(TrayState s)
+    {
         var enc = new PngBitmapEncoder(); enc.Frames.Add(BitmapFrame.Create(For(s)));
         using var png = new MemoryStream(); enc.Save(png);
         using var ico = new MemoryStream(); using var w = new BinaryWriter(ico);
@@ -30,7 +37,7 @@ public static class IconFactory
         w.Write((short)1); w.Write((short)32); w.Write((int)png.Length); w.Write(22);
         w.Write(png.ToArray()); w.Flush();
         var bytes = ico.ToArray(); bytes[6] = 64; bytes[7] = 64;               // width, height
-        return Icons[s] = new System.Drawing.Icon(new MemoryStream(bytes));
+        return bytes;
     }
 
     private static Geometry Cloud()

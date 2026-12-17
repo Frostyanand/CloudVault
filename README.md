@@ -81,3 +81,7 @@ Never destroy data: only Drive's Trash is used (except the confirmed "Delete per
 ## License
 
 MIT, see [LICENSE](LICENSE). Third-party components: [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md). WinFsp is a separate runtime dependency licensed under GPLv3 with a free/open-source software exception.
+
+## UI tests
+
+The dashboard is tested through Windows UI Automation: `set CV_UI=1` then `dotnet test tests\CloudVault.UiTests`. They start CloudVault, click through the real windows and restore your settings afterwards. Exit CloudVault first; they refuse to touch programs they did not start.

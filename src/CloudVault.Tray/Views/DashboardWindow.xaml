@@ -23,7 +23,7 @@
         </DockPanel>
         <Grid Grid.Column="1">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-            <Border x:Name="Banner" Style="{StaticResource Card}" Margin="8,14,22,0" Padding="12" Visibility="Collapsed" Background="{DynamicResource ChipWarnBg}">
+            <Border x:Name="Banner" AutomationProperties.AutomationId="Banner" Style="{StaticResource Card}" Margin="8,14,22,0" Padding="12" Visibility="Collapsed" Background="{DynamicResource ChipWarnBg}">
                 <DockPanel>
                     <Button x:Name="BannerButton" DockPanel.Dock="Right" Content="Start CloudVault" Padding="12,4" Click="OnStartCore"/>
                     <TextBlock x:Name="BannerText" VerticalAlignment="Center" TextWrapping="Wrap"/>

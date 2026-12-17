@@ -23,6 +23,7 @@ public partial class App : Application
         base.OnStartup(e);
         // an unexpected error in a click handler must not silently end the tray program
         DispatcherUnhandledException += (_, ev) => { ev.Handled = true; LogCrash(ev.Exception); MessageBox.Show("Something unexpected went wrong, but CloudVault is still running.\n\n" + ev.Exception.Message, "CloudVault", MessageBoxButton.OK, MessageBoxImage.Warning); };
+        AppDomain.CurrentDomain.UnhandledException += (_, ev) => LogCrash(ev.ExceptionObject as Exception ?? new Exception(ev.ExceptionObject?.ToString()));
         TaskScheduler.UnobservedTaskException += (_, ev) => { ev.SetObserved(); LogCrash(ev.Exception); };
         // every window (dashboard, dialogs) shows the CloudVault icon instead of the default one
         var appIcon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/app.png"));
@@ -93,7 +94,7 @@ public partial class App : Application
     /// <summary>Keeps the Core watchdog from relaunching Core while a restart is in progress (StartCoreAsync re-arms it).</summary>
     public void SuppressCoreWatchdog() => _userExited = true;
 
-    private static void LogCrash(Exception ex)
+    internal static void LogCrash(Exception ex)
     {
         try
         {
