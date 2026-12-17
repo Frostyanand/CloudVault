@@ -9,13 +9,15 @@ namespace CloudVault.Tray.Pages;
 
 public partial class ConflictsPage : PageBase
 {
-    private IReadOnlyList<ConflictInfo> _conflicts = [];
+    private IReadOnlyList<ConflictInfo> _conflicts = []; private string _key = "\0";
     public ConflictsPage() => InitializeComponent();
 
     public override async Task ReloadAsync()
     {
         var c = await Get(x => x.GetConflictsAsync()); var r = await Get(x => x.GetRecoveredFilesAsync());
-        _conflicts = c ?? [];
+        var key = string.Join(',', (c ?? []).Select(x => x.ConflictId)) + "|" + string.Join(',', (r ?? []).Select(x => x.Path));
+        if (key == _key) return;   // unchanged: keep the scroll position
+        _key = key; _conflicts = c ?? [];
         Conflicts.ItemsSource = _conflicts.Select(x => new
         {
             Id = x.ConflictId, x.Path,

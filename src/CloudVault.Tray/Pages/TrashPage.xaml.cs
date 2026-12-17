@@ -8,10 +8,14 @@ namespace CloudVault.Tray.Pages;
 public partial class TrashPage : PageBase
 {
     private sealed record Row(string DriveId, string Name, string Size, string When);
+    private string _ids = "";
     public TrashPage() => InitializeComponent();
 
     public override Task ReloadAsync()
     {
+        var ids = string.Join(',', State.Accounts.Select(a => a.AccountId));
+        if (ids == _ids) return Task.CompletedTask;   // replacing the list while the drop-down is open would close it
+        _ids = ids;
         var sel = (AccountBox.SelectedItem as AccountVm)?.AccountId;
         AccountBox.ItemsSource = State.Accounts.ToList(); AccountBox.SelectedItem = State.Accounts.FirstOrDefault(a => a.AccountId == sel) ?? State.Accounts.FirstOrDefault();
         return Task.CompletedTask;

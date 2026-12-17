@@ -204,7 +204,8 @@ internal sealed class CoreService(CoreHost h) : ICoreApi
         var store = new DpapiDataStore(accountId, () => CoreHost.Blob(h.DbPath, accountId), b => CoreHost.SaveBlob(h.DbPath, accountId, b));
         try
         {
-            await h.Auth.AuthorizeAsync(accountId, store, email, CancellationToken.None).ConfigureAwait(false);
+            using var signIn = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+            await h.Auth.AuthorizeAsync(accountId, store, email, signIn.Token).ConfigureAwait(false);
             var label = Scalar0(db, "SELECT label FROM accounts WHERE account_id=@a", accountId); var root = Scalar0(db, "SELECT root_file_id FROM accounts WHERE account_id=@a", accountId);
             if (h.Runtimes.TryRemove(accountId, out var oldRt)) { oldRt.Stop(); if (oldRt.Workers is not null) await oldRt.Workers.StopAsync(); }
             await h.PrepareAccountAsync(accountId, label!, root, "ACTIVE");

@@ -22,19 +22,21 @@ public sealed partial class QueueRow(QueueItem q) : ObservableObject
 public partial class TransfersPage : PageBase
 {
     private readonly ObservableCollection<QueueRow> _active = [], _failed = [];
+    private string _signature = ""; private bool _limitsLoaded;
     public TransfersPage() { InitializeComponent(); Active.ItemsSource = _active; Failed.ItemsSource = _failed; }
 
     public override async Task ReloadAsync()
     {
         var a = await Get(c => c.GetQueueAsync(null, "active", 0, 200)); var f = await Get(c => c.GetQueueAsync(null, "failed", 0, 200));
         if (a is null || f is null) { Sub.Text = "Not available while CloudVault is not running."; return; }
-        _active.Clear(); foreach (var q in a.Items) _active.Add(new QueueRow(q));
-        _failed.Clear(); foreach (var q in f.Items) _failed.Add(new QueueRow(q));
+        // rebuilding the lists on every refresh would jump the scroll position back to the top, so only do it when they changed
+        var sig = string.Join(',', a.Items.Select(q => $"{q.OpId}:{q.State}")) + "|" + string.Join(',', f.Items.Select(q => $"{q.OpId}:{q.State}"));
+        if (sig != _signature) { _signature = sig; _active.Clear(); foreach (var q in a.Items) _active.Add(new QueueRow(q)); _failed.Clear(); foreach (var q in f.Items) _failed.Add(new QueueRow(q)); }
         NoActive.Visibility = _active.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         NoFailed.Visibility = _failed.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         var st = State.Status; Sub.Text = st is null ? "" : $"{a.Total} in the queue" + (st.UploadBytesPerSec > 1 ? $"  ·  uploading {Fmt.Rate(st.UploadBytesPerSec)}" : "") + (st.DownloadBytesPerSec > 1 ? $"  ·  downloading {Fmt.Rate(st.DownloadBytesPerSec)}" : "");
-        var s = await Get(c => c.GetSettingsAsync());
-        if (s is not null) { UpLimit.Text = s.Bandwidth.UploadKBps.ToString(); DownLimit.Text = s.Bandwidth.DownloadKBps.ToString(); }
+        var s = _limitsLoaded ? null : await Get(c => c.GetSettingsAsync());   // load once: refreshing would overwrite what the user is typing
+        if (s is not null) { _limitsLoaded = true; UpLimit.Text = s.Bandwidth.UploadKBps.ToString(); DownLimit.Text = s.Bandwidth.DownloadKBps.ToString(); }
     }
 
     public void Progress(long opId, long done, long total, double rate)
@@ -53,6 +55,6 @@ public partial class TransfersPage : PageBase
         if (!int.TryParse(UpLimit.Text, out var up) || !int.TryParse(DownLimit.Text, out var down) || up < 0 || down < 0) { MessageBox.Show("Enter whole numbers, 0 or higher."); return; }
         var s = await Get(c => c.GetSettingsAsync()); if (s is null) return;
         s.Bandwidth.UploadKBps = up; s.Bandwidth.DownloadKBps = down;
-        await Do(c => c.UpdateSettingsAsync(s));
+        if (await Do(c => c.UpdateSettingsAsync(s))) Sub.Text += "  ·  Limits saved.";
     }
 }

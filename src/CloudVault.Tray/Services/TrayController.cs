@@ -30,6 +30,7 @@ public sealed class TrayController : IDisposable
     {
         _icon.Icon = IconFactory.IconFor(_app.State.State);
         _icon.ToolTipText = _app.State.Tooltip;
+        BuildMenu();   // the right-click menu must match the current state (Start vs Pause), not the state at startup
     }
 
     private async void OnLeftClick()
@@ -65,7 +66,7 @@ public sealed class TrayController : IDisposable
                 var sub = new MenuItem { Header = $"{a.Label} — {a.StateText}" };
                 sub.Items.Add(Item(a.Paused ? "Resume" : "Pause", async () => { try { await _app.Conn.CallAsync(c => a.Paused ? c.ResumeAccountAsync(a.AccountId) : c.PauseAccountAsync(a.AccountId)); } catch { } }));
                 sub.Items.Add(Item("Sync now", async () => { try { await _app.Conn.CallAsync(c => c.SyncNowAsync(a.AccountId)); } catch { } }));
-                if (a.NeedsSignIn) sub.Items.Add(Item("Sign in again", async () => { try { await _app.Conn.CallAsync(c => c.ReauthenticateAsync(a.AccountId)); } catch { } }));
+                if (a.NeedsSignIn) sub.Items.Add(Item("Sign in again", async () => { try { await _app.Conn.CallAsync(c => c.ReauthenticateAsync(a.AccountId), TimeSpan.FromMinutes(6)); } catch { } }));
                 m.Items.Add(sub);
             }
         }

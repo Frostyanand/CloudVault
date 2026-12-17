@@ -83,7 +83,7 @@ public partial class AccountsPage : PageBase
     {
         var id = (string)((FrameworkElement)sender).Tag;
         MessageBox.Show("Your browser will open so you can sign in with Google again.", "CloudVault");
-        await Do(c => c.ReauthenticateAsync(id));
+        await Do(c => c.ReauthenticateAsync(id), timeout: TimeSpan.FromMinutes(6));
     }
 
     private async void OnRename(object sender, RoutedEventArgs e)

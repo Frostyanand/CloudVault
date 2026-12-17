@@ -21,6 +21,9 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // an unexpected error in a click handler must not silently end the tray program
+        DispatcherUnhandledException += (_, ev) => { ev.Handled = true; LogCrash(ev.Exception); MessageBox.Show("Something unexpected went wrong, but CloudVault is still running.\n\n" + ev.Exception.Message, "CloudVault", MessageBoxButton.OK, MessageBoxImage.Warning); };
+        TaskScheduler.UnobservedTaskException += (_, ev) => { ev.SetObserved(); LogCrash(ev.Exception); };
         // every window (dashboard, dialogs) shows the CloudVault icon instead of the default one
         var appIcon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/app.png"));
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => { if (s is Window w && w.Icon is null) w.Icon = appIcon; }));
@@ -90,9 +93,33 @@ public partial class App : Application
     /// <summary>Keeps the Core watchdog from relaunching Core while a restart is in progress (StartCoreAsync re-arms it).</summary>
     public void SuppressCoreWatchdog() => _userExited = true;
 
+    private static void LogCrash(Exception ex)
+    {
+        try
+        {
+            var dir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CloudVault", "logs"); System.IO.Directory.CreateDirectory(dir);
+            System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "tray-errors.log"), $"{DateTime.Now:u} {ex}\n\n");
+        }
+        catch { /* logging must never cause another error */ }
+    }
+
     public async Task<bool> StartCoreAsync()
     {
-        _userExited = false; var ok = CoreLauncher.Start();
+        _userExited = false;
+        // A Core process that exists but never connects is stuck (for example left over from a forced close). Starting another one
+        // would exit at once because only one Core may run, so "Start" would appear to do nothing.
+        if (!Conn.IsConnected && Process.GetProcessesByName("CloudVault.Core").Length > 0)
+        {
+            for (var i = 0; i < 16 && !Conn.IsConnected; i++) await Task.Delay(500);
+            if (Conn.IsConnected) return true;
+            var stuck = Process.GetProcessesByName("CloudVault.Core");
+            if (stuck.Length > 0)
+            {
+                if (MessageBox.Show("CloudVault's drive service is running but not answering.\n\nRestart it? Files not yet uploaded stay safe and upload after the restart.", "CloudVault", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
+                foreach (var p in stuck) { try { p.Kill(); p.WaitForExit(5000); } catch { } }
+            }
+        }
+        var ok = CoreLauncher.Start();
         for (var i = 0; i < 30 && ok && !Conn.IsConnected; i++) await Task.Delay(500);
         if (!ok || !Conn.IsConnected)
             MessageBox.Show("CloudVault could not start the drive service.\n\nIf it keeps happening, open Task Manager, end any CloudVault.Core process, and try again. Details are in the log folder %LOCALAPPDATA%\\CloudVault\\logs.", "CloudVault", MessageBoxButton.OK, MessageBoxImage.Warning);

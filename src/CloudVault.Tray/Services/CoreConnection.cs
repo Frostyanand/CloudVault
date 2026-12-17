@@ -38,16 +38,16 @@ public sealed class CoreConnection : ICoreEvents, IDisposable
     }
 
     /// <summary>Runs a Core call with the spec's 30 s limit; failures surface as <see cref="CoreUnavailableException"/> or the server's message.</summary>
-    public async Task<T> QueryAsync<T>(Func<ICoreApi, Task<T>> call)
+    public async Task<T> QueryAsync<T>(Func<ICoreApi, Task<T>> call, TimeSpan? timeout = null)
     {
         var c = _client ?? throw new CoreUnavailableException("CloudVault is not running.");
-        try { return await call(c.Api).WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(false); }
+        try { return await call(c.Api).WaitAsync(timeout ?? TimeSpan.FromSeconds(30)).ConfigureAwait(false); }
         catch (TimeoutException) { throw new CoreUnavailableException("CloudVault did not answer in time."); }
         catch (StreamJsonRpc.ConnectionLostException) { throw new CoreUnavailableException("The connection to CloudVault was lost."); }
         catch (StreamJsonRpc.RemoteInvocationException e) { throw new InvalidOperationException(e.Message, e); }
     }
 
-    public Task CallAsync(Func<ICoreApi, Task> call) => QueryAsync<bool>(async a => { await call(a).ConfigureAwait(false); return true; });
+    public Task CallAsync(Func<ICoreApi, Task> call, TimeSpan? timeout = null) => QueryAsync<bool>(async a => { await call(a).ConfigureAwait(false); return true; }, timeout);
 
     // ICoreEvents (invoked by StreamJsonRpc on a background thread)
     void ICoreEvents.StatusChanged() => StatusChanged?.Invoke();

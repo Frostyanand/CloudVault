@@ -18,9 +18,9 @@ public abstract class PageBase : UserControl
     public virtual bool AutoRefresh => true;
 
     /// <summary>Runs a Core call; shows its message instead of crashing when it fails.</summary>
-    protected static async Task<bool> Do(Func<ICoreApi, Task> call, string? failTitle = null)
+    protected static async Task<bool> Do(Func<ICoreApi, Task> call, string? failTitle = null, TimeSpan? timeout = null)
     {
-        try { await Conn.CallAsync(call); return true; }
+        try { await Conn.CallAsync(call, timeout); return true; }
         catch (Exception e) { MessageBox.Show(e.Message, failTitle ?? "CloudVault", MessageBoxButton.OK, MessageBoxImage.Warning); return false; }
     }
 

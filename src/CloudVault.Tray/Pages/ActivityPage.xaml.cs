@@ -7,7 +7,10 @@ namespace CloudVault.Tray.Pages;
 public partial class ActivityPage : PageBase
 {
     private sealed record AllAccounts(string Label, string? AccountId);
-    private bool _loading;
+    private bool _loading, _loaded;
+
+    /// <summary>The history is read when the page opens; refreshing it every few seconds would reset the scroll position.</summary>
+    public override bool AutoRefresh => !_loaded;
     public ActivityPage() => InitializeComponent();
 
     public override async Task ReloadAsync()
@@ -24,6 +27,7 @@ public partial class ActivityPage : PageBase
     {
         var id = (AccountFilter.SelectedItem as AllAccounts)?.AccountId;
         var page = await Get(c => c.GetHistoryAsync(id, 0, 300));
+        _loaded = page is not null;
         List.ItemsSource = page?.Items.Select(h => new
         {
             When = Fmt.When(h.Timestamp),
