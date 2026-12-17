@@ -35,12 +35,16 @@
             <TextBlock Text="General" Style="{StaticResource Section}"/>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="Drive name" VerticalAlignment="Center" Width="190"/>
+                        <TextBox x:Name="DriveName" Width="220" MaxLength="32"/>
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Drive letter" VerticalAlignment="Center" Width="190"/>
-                        <TextBox x:Name="Letter" Width="60"/>
+                        <ComboBox x:Name="Letter" Width="90"/>
                         <TextBlock x:Name="LetterNow" Style="{StaticResource Muted}" Margin="12,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
-                    <TextBlock Text="CloudVault never uses a letter that is already taken; if yours is busy it picks another." Style="{StaticResource Muted}" FontSize="12" Margin="190,2,0,10"/>
+                    <TextBlock Text="Only letters that are free are listed; CloudVault never takes a letter that is in use. Name and letter apply after CloudVault restarts." Style="{StaticResource Muted}" FontSize="12" Margin="190,2,0,10" TextWrapping="Wrap"/>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                         <TextBlock Text="Tray icon click" VerticalAlignment="Center" Width="190"/>
                         <ComboBox x:Name="LeftClick" Width="240"><ComboBoxItem Tag="openFlyout" Content="Open the small panel"/><ComboBoxItem Tag="togglePause" Content="Pause or resume sync"/></ComboBox>
@@ -63,6 +67,7 @@
                 <Button Content="Export diagnostics..." Padding="14,7" Margin="8,0,0,0" Click="OnDiag"/>
             </StackPanel>
             <TextBlock x:Name="SaveMsg" Margin="0,10,0,0" TextWrapping="Wrap"/>
+            <Button x:Name="RestartBtn" Content="Restart CloudVault now" Padding="14,7" Margin="0,8,0,0" HorizontalAlignment="Left" Visibility="Collapsed" Click="OnRestart"/>
         </StackPanel>
     </ScrollViewer>
 </local:PageBase>

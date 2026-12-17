@@ -115,6 +115,7 @@ public sealed class CoreHost
         var status = Host.Mount(Letter, null, false, 0);
         if (status < 0) { Say($"Mount failed: 0x{status:X8}"); return 1; }
         SetSetting(Db, "mount_letter", Letter);
+        try { ShellIntegration.SetDriveLabel(CloudVaultFileSystem.ShareHost, CloudVaultFileSystem.ShareName(Cfg.Mount.VolumeLabel), Cfg.Mount.VolumeLabel); } catch (Exception e) { Log.Warning(e, "could not set the drive's display name"); }
         Say($"MOUNTED {Letter}  ({accounts.Count} account(s), cache {Cfg.Cache.Directory})");
 
         // 7. IPC (spec 19)

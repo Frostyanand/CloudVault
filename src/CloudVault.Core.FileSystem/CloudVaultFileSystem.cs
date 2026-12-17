@@ -35,7 +35,17 @@ internal sealed class Node(ItemRow? row)
 /// <summary>WinFsp filesystem over the SQLite index. Phase 1: read-only (spec 12, 25). Metadata never touches the network.</summary>
 public sealed class CloudVaultFileSystem : FileSystemBase
 {
-    public const string Prefix = @"\cloudvault\vault";
+    public const string Prefix = @"\cloudvault\vault";   // used when no label is given (demo mount)
+    public const string ShareHost = "cloudvault";
+
+    /// <summary>UNC share name for a drive label: Explorer shows it as "share (\\cloudvault)" unless a display label is registered (see ShellIntegration.SetDriveLabel).</summary>
+    public static string ShareName(string? label)
+    {
+        var bad = new[] { '\\', '/', ':', '*', '?', '"', '<', '>', '|' };
+        var s = new string((label ?? "").Trim().Select(c => bad.Contains(c) || char.IsControl(c) ? '-' : c == ' ' ? '-' : c).ToArray());
+        return s.Length == 0 ? "vault" : s;
+    }
+    public static string PrefixFor(string? label) => @"\" + ShareHost + @"\" + ShareName(label);
     private const int AllocationUnit = 4096;
     private const uint ATTR_DIR = 0x10, ATTR_ARCHIVE = 0x20, ATTR_READONLY = 0x01, ATTR_OFFLINE = 0x1000, ATTR_RECALL_ON_DATA_ACCESS = 0x400000;
 
@@ -70,7 +80,7 @@ public sealed class CloudVaultFileSystem : FileSystemBase
         host.FileInfoTimeout = 1000; host.CaseSensitiveSearch = false; host.CasePreservedNames = true; host.UnicodeOnDisk = true;
         host.PersistentAcls = false; host.ReparsePoints = false; host.NamedStreams = false; host.ExtendedAttributes = false;
         host.PostCleanupWhenModifiedOnly = true; host.PassQueryDirectoryPattern = true; host.FlushAndPurgeOnCleanup = false;
-        host.FileSystemName = "CloudVault"; host.Prefix = Prefix;
+        host.FileSystemName = "CloudVault"; host.Prefix = PrefixFor(_volumeLabel);
         host.VolumeCreationTime = (ulong)DateTime.UtcNow.ToFileTimeUtc();
         return STATUS_SUCCESS;
     }

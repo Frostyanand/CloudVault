@@ -20,7 +20,13 @@ public partial class SettingsPage : PageBase
         if (_cfg is null) { Notice.Text = "Settings are available while CloudVault is running."; _loading = false; return; }
         Notice.Text = "";
         CacheDir.Text = _cfg.Cache.Directory; MinFree.Text = _cfg.Cache.MinFreeDiskGb.ToString("0.#");
-        Letter.Text = _cfg.Mount.DriveLetter; LetterNow.Text = State.Status?.MountLetter is { } l ? $"currently {l}" : "";
+        DriveName.Text = _cfg.Mount.VolumeLabel;
+        var mounted = State.Status?.MountLetter; var wanted = _cfg.Mount.DriveLetter;
+        var taken = System.IO.DriveInfo.GetDrives().Select(d => d.Name[..2].ToUpperInvariant()).ToHashSet();
+        Letter.Items.Clear();
+        for (var ch = 'D'; ch <= 'Z'; ch++) { var l2 = $"{ch}:"; if (!taken.Contains(l2) || l2 == mounted) Letter.Items.Add(l2); }   // free letters plus the one CloudVault itself holds
+        Letter.SelectedItem = Letter.Items.Contains(wanted) ? wanted : mounted is not null && Letter.Items.Contains(mounted) ? mounted : null;
+        LetterNow.Text = mounted is { } l ? $"currently {l}" : "";
         foreach (ComboBoxItem i in LeftClick.Items) if ((string)i.Tag == _cfg.Tray.LeftClick) LeftClick.SelectedItem = i;
         LeftClick.SelectedItem ??= LeftClick.Items[0];
         StartAtLogon.IsChecked = await Get<bool?>(async c => await c.GetStartAtLogonAsync()) ?? _cfg.Tray.StartAtLogon; Budget.Text = _cfg.Upload.DailyBudgetGb.ToString("0.#");
@@ -55,8 +61,11 @@ public partial class SettingsPage : PageBase
         if (_cfg is null) return;
         if (!double.TryParse(MinFree.Text, out var minFree) || minFree < 0) { SaveMsg.Text = "Reserved free space must be a number, 0 or higher."; return; }
         if (!double.TryParse(Budget.Text, out var budget) || budget < 1 || budget > 750) { SaveMsg.Text = "The daily upload limit must be between 1 and 750 GB (Google stops accepting uploads after 750 GB a day)."; return; }
-        var letter = Letter.Text.Trim().ToUpperInvariant(); if (letter.Length == 1) letter += ":";
-        if (letter.Length != 2 || !char.IsLetter(letter[0]) || letter[1] != ':') { SaveMsg.Text = "Enter a drive letter such as Z:"; return; }
+        var letter = Letter.SelectedItem as string ?? "";
+        if (letter.Length != 2) { SaveMsg.Text = "Choose a drive letter."; return; }
+        var name = DriveName.Text.Trim();
+        if (name.Length == 0 || name.Length > 32 || name.IndexOfAny("\\/:*?\"<>|".ToCharArray()) >= 0) { SaveMsg.Text = "The drive name must be 1 to 32 characters and cannot contain \\ / : * ? \" < > |"; return; }
+        _cfg.Mount.VolumeLabel = name;
         _cfg.Cache.Directory = CacheDir.Text.Trim(); _cfg.Cache.MaxSizeGb = SizeSlider.Value; _cfg.Cache.MinFreeDiskGb = minFree;
         _cfg.Mount.DriveLetter = letter; _cfg.Tray.LeftClick = (string)((ComboBoxItem)LeftClick.SelectedItem).Tag; _cfg.Tray.StartAtLogon = StartAtLogon.IsChecked == true;
         _cfg.Upload.DailyBudgetGb = budget; _cfg.Logging.Level = (string)((ComboBoxItem)LogLevel.SelectedItem).Content;
@@ -64,10 +73,29 @@ public partial class SettingsPage : PageBase
         {
             var r = await Conn.QueryAsync(c => c.UpdateSettingsAsync(_cfg));
             var logon = StartAtLogon.IsChecked == true; await Conn.CallAsync(c => c.SetStartAtLogonAsync(logon));
-            SaveMsg.Text = r.RestartRequired ? "Saved. Some changes (drive letter, upload limits) apply after CloudVault restarts." : "Saved. Changes are active now.";
+            SaveMsg.Text = r.RestartRequired ? "Saved. Some changes (drive name, drive letter, upload limits) apply after CloudVault restarts." : "Saved. Changes are active now.";
+            RestartBtn.Visibility = r.RestartRequired ? Visibility.Visible : Visibility.Collapsed;
             if (r.Warnings.Count > 0) SaveMsg.Text += "  " + string.Join(" ", r.Warnings);
         }
         catch (Exception ex) { SaveMsg.Text = ex.Message; }
+    }
+
+    private async void OnRestart(object sender, RoutedEventArgs e)
+    {
+        RestartBtn.IsEnabled = false; SaveMsg.Text = "Restarting CloudVault...";
+        try
+        {
+            ((App)Application.Current).SuppressCoreWatchdog();
+            await Conn.CallAsync(c => c.ExitCoreAsync());
+            for (var i = 0; i < 40 && Conn.IsConnected; i++) await Task.Delay(500);
+            await Task.Delay(1500);
+            var ok = await ((App)Application.Current).StartCoreAsync();
+            SaveMsg.Text = ok ? "CloudVault restarted." : "CloudVault could not be started again. Use the tray icon's Start CloudVault.";
+            RestartBtn.Visibility = Visibility.Collapsed;
+            await ReloadAsync();
+        }
+        catch (Exception ex) { SaveMsg.Text = ex.Message; }
+        finally { RestartBtn.IsEnabled = true; }
     }
 
     private async void OnLogs(object sender, RoutedEventArgs e) => await Do(c => c.OpenLogsFolderAsync());

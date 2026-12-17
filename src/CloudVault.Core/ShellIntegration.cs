@@ -22,6 +22,22 @@ internal static class ShellIntegration
         }
     }
 
+    /// <summary>
+    /// Network drives show as "share (\\host) (Y:)" in Explorer. A per-user display label under MountPoints2 replaces that with "Label (Y:)".
+    /// Labels left over from an earlier drive name are removed.
+    /// </summary>
+    public static void SetDriveLabel(string host, string share, string label)
+    {
+        const string root = @"Software\Microsoft\Windows\CurrentVersion\Explorer\MountPoints2";
+        using var mp = Registry.CurrentUser.CreateSubKey(root);
+        var mine = $"##{host}#{share}";
+        foreach (var n in mp.GetSubKeyNames())
+            if (n.StartsWith($"##{host}#", StringComparison.OrdinalIgnoreCase) && !n.Equals(mine, StringComparison.OrdinalIgnoreCase))
+                try { mp.DeleteSubKeyTree(n, false); } catch (Exception) { }
+        using var k = mp.CreateSubKey(mine);
+        k.SetValue("_LabelFromReg", label);
+    }
+
     public static void Unregister()
     {
         foreach (var v in ShellVerbs.All) try { Registry.CurrentUser.DeleteSubKeyTree($@"{ShellVerbs.KeyRoot}\{v.KeyName}", false); } catch (Exception) { }

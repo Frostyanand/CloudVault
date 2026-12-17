@@ -87,6 +87,9 @@ public partial class App : Application
         Tray.Dispose(); Conn.Dispose(); Shutdown();
     }
 
+    /// <summary>Keeps the Core watchdog from relaunching Core while a restart is in progress (StartCoreAsync re-arms it).</summary>
+    public void SuppressCoreWatchdog() => _userExited = true;
+
     public async Task<bool> StartCoreAsync()
     {
         _userExited = false; var ok = CoreLauncher.Start();
