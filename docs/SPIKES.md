@@ -20,3 +20,18 @@
 
 ## S3 OAuth 8-day tokens, S5 rclone baseline
 Pending: S3 needs the app in Production and 8 real days (the OAuth app is in Testing mode, where Google expires refresh tokens after 7 days; this is why Production publishing is on the roadmap). S5 needs an rclone download, which has not been approved.
+
+## S4 - Drive range-read throughput (2026-12-17, reduced)
+- Method: `scripts\spike_range.ps1`. The spec asks for a 1 GB file; the PC's uplink only does about 0.12 MB/s, so a 1 GB upload would take over two hours. Used the largest file already on the test account (40 MB), evicted from the cache before every read, read sequentially with 1 MB reads, two runs per setting (MB/s, run 1 / run 2). Other heavy programs were running on the PC, so treat this as rough.
+
+| Streams per file | Chunk | Throughput |
+| --- | --- | --- |
+| 1 | 16 MiB | 6.5 / 8.2 |
+| 2 | 16 MiB | 8.8 / 11.5 |
+| 4 | 16 MiB (default) | 10.8 / 11.2 |
+| 8 | 16 MiB | 10.4 / 10.3 |
+| 4 | 4 MiB | 7.5 / 6.6 |
+| 4 | 64 MiB (whole file = one request) | 16.1 / 15.1 |
+
+- Findings: more than 2 to 4 parallel streams adds nothing on this link (about 10 to 11 MB/s); small chunks hurt (per-request cost); one 64 MiB request beat four 16 MiB streams on this 40 MB file, so larger chunks may be better for long sequential reads. A 40 MB file cannot show how chunks above 16 MiB behave on a multi-GB file.
+- Decision D-036: keep the defaults (4 streams, 16 MiB) until a multi-GB read can be measured; `cache.maxChunkMb` stays user-tunable. Re-run with `-File` pointing at a large file when one is on the drive.

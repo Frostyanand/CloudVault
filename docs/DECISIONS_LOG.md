@@ -89,3 +89,6 @@ App icon (hexagon mark from the owner's logo) on the exe and every window; flyou
 - Spec 12.4 asked for a test of FILE_ATTRIBUTE_OFFLINE and RECALL_ON_DATA_ACCESS against thumbnail reads. Measured with the shell's own thumbnail call: neither attribute stops it (100% of the file downloaded in all three modes, see docs/SPIKES.md S2).
 - Decision: keep FILE_ATTRIBUTE_OFFLINE as the default (it is cheap, matches the spec, and makes backup tools such as robocopy /XA:O skip uncached files), keep RECALL_ON_DATA_ACCESS off, and wire the two config switches attributes.markUncachedOffline and attributes.useRecallOnDataAccess into the filesystem (they were defined but unused). Users who do not want image thumbnails to download files can switch thumbnails off in Explorer's folder options.
 - Not verified: behaviour of the real Explorer window in Large icons view; if it behaves differently from the API, revisit.
+
+## D-036 Read-ahead defaults kept (spike S4, reduced)
+- Measured on a 40 MB file only (uplink too slow for 1 GB, see docs/SPIKES.md S4): 4 streams x 16 MiB gave 11 MB/s, 8 streams no better, 4 MiB chunks worse, one 64 MiB request best at 16 MB/s. Defaults unchanged; revisit with a multi-GB file. Note: 'free up space' skips files read in the last 60 s, so benchmarks must wait 60 s between reads.

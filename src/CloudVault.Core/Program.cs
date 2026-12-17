@@ -74,6 +74,7 @@ if (args.Contains("--rpc"))
         "queue" => await cl.Api.GetQueueAsync(null, "all", 0, 20), "pins" => await cl.Api.GetPinsAsync(),
         "limits" => await SetLimits(cl, args), "free" => Do(cl.Api.FreeUpSpaceAsync(args.SkipWhile(a => a != "free").Skip(1).First())),
         "move" => await cl.Api.MoveToAccountAsync(args.Skip(Array.IndexOf(args, "move") + 3).ToList(), args[Array.IndexOf(args, "move") + 1], args[Array.IndexOf(args, "move") + 2]),   // move <targetAccountId> <targetFolder> <path>...
+        "cancel" => Do(cl.Api.CancelOperationAsync(long.Parse(args[Array.IndexOf(args, "cancel") + 1]))),
         "cache" => await cl.Api.GetCacheStatsAsync(), "conflicts" => await cl.Api.GetConflictsAsync(), "history" => await cl.Api.GetHistoryAsync(null, 0, 20),
         _ => throw new ArgumentException("unknown rpc " + what),
     };
