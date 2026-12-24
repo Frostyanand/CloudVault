@@ -51,6 +51,7 @@
                         <ComboBox x:Name="LeftClick" Width="240"><ComboBoxItem Tag="openFlyout" Content="Open the small panel"/><ComboBoxItem Tag="togglePause" Content="Pause or resume sync"/></ComboBox>
                     </StackPanel>
                     <CheckBox x:Name="StartAtLogon" Content="Start CloudVault when I sign in" Margin="0,0,0,10"/>
+                    <CheckBox x:Name="AutoUpdate" Content="Install new versions automatically when CloudVault is idle" Margin="0,0,0,10"/>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                         <TextBlock Text="Daily upload limit per account (GB)" VerticalAlignment="Center" Width="250"/>
                         <TextBox x:Name="Budget" Width="70"/>
@@ -58,6 +59,39 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Log detail" VerticalAlignment="Center" Width="190"/>
                         <ComboBox x:Name="LogLevel" Width="160"><ComboBoxItem Content="Information"/><ComboBoxItem Content="Debug"/><ComboBoxItem Content="Warning"/></ComboBox>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Speed and performance" Style="{StaticResource Section}"/>
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="For big batches of small files, raise parallel uploads and requests per second together. Google limits how fast one account can create files, so if you see rate-limit warnings in the logs, lower them again. These apply after CloudVault restarts." Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="250"/><ColumnDefinition Width="80"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                        <TextBlock Text="Parallel uploads per account" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBox x:Name="UpConc" Grid.Column="1" Margin="0,0,0,8" AutomationProperties.AutomationId="UpConc"/>
+                        <TextBlock Text="1 to 16. Default 2. 8 to 12 suits many small files." Grid.Column="2" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,8"/>
+                        <TextBlock Text="Requests per second per account" Grid.Row="1" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBox x:Name="Rps" Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" AutomationProperties.AutomationId="Rps"/>
+                        <TextBlock Text="1 to 50. Default 8. Each small file needs 2 requests." Grid.Row="1" Grid.Column="2" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,8"/>
+                        <TextBlock Text="Burst allowance" Grid.Row="2" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBox x:Name="Burst" Grid.Row="2" Grid.Column="1" Margin="0,0,0,8"/>
+                        <TextBlock Text="1 to 100. Default 10. Requests allowed at once before pacing starts." Grid.Row="2" Grid.Column="2" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,8"/>
+                        <TextBlock Text="Parallel folder and file-info requests" Grid.Row="3" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBox x:Name="MetaConc" Grid.Row="3" Grid.Column="1" Margin="0,0,0,8"/>
+                        <TextBlock Text="1 to 32. Default 4. Used for listing, creating folders, renames." Grid.Row="3" Grid.Column="2" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,8"/>
+                        <TextBlock Text="Parallel downloads per account" Grid.Row="4" VerticalAlignment="Center" Margin="0,0,0,8"/>
+                        <TextBox x:Name="DownConc" Grid.Row="4" Grid.Column="1" Margin="0,0,0,8"/>
+                        <TextBlock Text="1 to 64. Default 8." Grid.Row="4" Grid.Column="2" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,8"/>
+                        <TextBlock Text="Parallel streams per large file" Grid.Row="5" VerticalAlignment="Center"/>
+                        <TextBox x:Name="FileStreams" Grid.Row="5" Grid.Column="1"/>
+                        <TextBlock Text="1 to 16. Default 4. Speeds up opening one big file." Grid.Row="5" Grid.Column="2" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button Content="Use settings for many small files" Padding="12,5" Click="OnBulkPreset"/>
+                        <Button Content="Back to defaults" Padding="12,5" Margin="8,0,0,0" Click="OnDefaultsPreset"/>
                     </StackPanel>
                 </StackPanel>
             </Border>

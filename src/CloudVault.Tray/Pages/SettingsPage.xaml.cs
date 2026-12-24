@@ -34,6 +34,9 @@ public partial class SettingsPage : PageBase
         LeftClick.SelectedItem ??= LeftClick.Items[0];
         StartAtLogon.IsChecked = await Get<bool?>(async c => await c.GetStartAtLogonAsync()) ?? _cfg.Tray.StartAtLogon; Budget.Text = _cfg.Upload.DailyBudgetGb.ToString("0.#");
         foreach (ComboBoxItem i in LogLevel.Items) if ((string)i.Content == _cfg.Logging.Level) LogLevel.SelectedItem = i;
+        AutoUpdate.IsChecked = _cfg.Updates.AutoInstall;
+        UpConc.Text = _cfg.Api.UploadConcurrency.ToString(); Rps.Text = _cfg.Api.RequestsPerSecond.ToString("0.#"); Burst.Text = _cfg.Api.Burst.ToString();
+        MetaConc.Text = _cfg.Api.MetadataConcurrency.ToString(); DownConc.Text = _cfg.Api.DownloadStreamsPerAccount.ToString(); FileStreams.Text = _cfg.Cache.StreamsPerFile.ToString();
         await CheckCache();
         SizeSlider.Value = Math.Min(SizeSlider.Maximum, _cfg.Cache.MaxSizeGb); SizeText.Text = $"{SizeSlider.Value:0} GB";
         _loading = false;
@@ -64,6 +67,12 @@ public partial class SettingsPage : PageBase
         if (_cfg is null) return;
         if (!double.TryParse(MinFree.Text, out var minFree) || minFree < 0) { SaveMsg.Text = "Reserved free space must be a number, 0 or higher."; return; }
         if (!double.TryParse(Budget.Text, out var budget) || budget < 1 || budget > 750) { SaveMsg.Text = "The daily upload limit must be between 1 and 750 GB (Google stops accepting uploads after 750 GB a day)."; return; }
+        if (!TryInt(UpConc, 1, 16, out var upc)) { SaveMsg.Text = "Parallel uploads must be a whole number from 1 to 16."; return; }
+        if (!double.TryParse(Rps.Text, out var rps) || rps < 1 || rps > 50) { SaveMsg.Text = "Requests per second must be a number from 1 to 50."; return; }
+        if (!TryInt(Burst, 1, 100, out var burst)) { SaveMsg.Text = "Burst allowance must be a whole number from 1 to 100."; return; }
+        if (!TryInt(MetaConc, 1, 32, out var mc)) { SaveMsg.Text = "Parallel folder requests must be a whole number from 1 to 32."; return; }
+        if (!TryInt(DownConc, 1, 64, out var dc)) { SaveMsg.Text = "Parallel downloads must be a whole number from 1 to 64."; return; }
+        if (!TryInt(FileStreams, 1, 16, out var fs)) { SaveMsg.Text = "Streams per large file must be a whole number from 1 to 16."; return; }
         var letter = Letter.SelectedItem as string ?? "";
         if (letter.Length != 2) { SaveMsg.Text = "Choose a drive letter."; return; }
         var name = DriveName.Text.Trim();
@@ -71,17 +80,29 @@ public partial class SettingsPage : PageBase
         _cfg.Mount.VolumeLabel = name;
         _cfg.Cache.Directory = CacheDir.Text.Trim(); _cfg.Cache.MaxSizeGb = SizeSlider.Value; _cfg.Cache.MinFreeDiskGb = minFree;
         _cfg.Mount.DriveLetter = letter; _cfg.Tray.LeftClick = (string)((ComboBoxItem)LeftClick.SelectedItem).Tag; _cfg.Tray.StartAtLogon = StartAtLogon.IsChecked == true;
+        _cfg.Api.UploadConcurrency = upc; _cfg.Api.RequestsPerSecond = rps; _cfg.Api.Burst = burst; _cfg.Api.MetadataConcurrency = mc; _cfg.Api.DownloadStreamsPerAccount = dc;
+        _cfg.Cache.StreamsPerFile = fs; _cfg.Updates.AutoInstall = AutoUpdate.IsChecked == true;
         _cfg.Upload.DailyBudgetGb = budget; _cfg.Logging.Level = (string)((ComboBoxItem)LogLevel.SelectedItem).Content;
         try
         {
             var r = await Conn.QueryAsync(c => c.UpdateSettingsAsync(_cfg));
             var logon = StartAtLogon.IsChecked == true; await Conn.CallAsync(c => c.SetStartAtLogonAsync(logon));
-            SaveMsg.Text = r.RestartRequired ? "Saved. Some changes (drive name, drive letter, upload limits) apply after CloudVault restarts." : "Saved. Changes are active now.";
+            SaveMsg.Text = r.RestartRequired ? "Saved. Some changes (drive name, drive letter, speed settings) apply after CloudVault restarts." : "Saved. Changes are active now.";
             RestartBtn.Visibility = r.RestartRequired ? Visibility.Visible : Visibility.Collapsed;
             if (r.Warnings.Count > 0) SaveMsg.Text += "  " + string.Join(" ", r.Warnings);
         }
         catch (Exception ex) { SaveMsg.Text = ex.Message; }
     }
+
+    private static bool TryInt(TextBox t, int min, int max, out int v) => int.TryParse(t.Text.Trim(), out v) && v >= min && v <= max;
+
+    private void SetSpeed(int up, double rps, int burst, int meta, int down, int streams)
+    {
+        UpConc.Text = up.ToString(); Rps.Text = rps.ToString("0.#"); Burst.Text = burst.ToString(); MetaConc.Text = meta.ToString(); DownConc.Text = down.ToString(); FileStreams.Text = streams.ToString();
+        SaveMsg.Text = "Values filled in. Click Save settings to keep them.";
+    }
+    private void OnBulkPreset(object sender, RoutedEventArgs e) => SetSpeed(12, 20, 20, 6, 8, 4);
+    private void OnDefaultsPreset(object sender, RoutedEventArgs e) { var d = new CloudVaultConfig(); SetSpeed(d.Api.UploadConcurrency, d.Api.RequestsPerSecond, d.Api.Burst, d.Api.MetadataConcurrency, d.Api.DownloadStreamsPerAccount, d.Cache.StreamsPerFile); }
 
     private async void OnRestart(object sender, RoutedEventArgs e)
     {
