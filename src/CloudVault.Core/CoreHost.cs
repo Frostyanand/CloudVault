@@ -253,7 +253,7 @@ public sealed class CoreHost
         var after = inner switch
         {
             DriveException { Status: 401 } or global::Google.Apis.Auth.OAuth2.Responses.TokenResponseException => rt.Health.OnAuthRejected(),
-            HttpRequestException or IOException or TaskCanceledException => rt.Health.OnNetworkFailure(),
+            _ when CloudVault.Core.Google.DriveFailure.IsTransient(inner) => rt.Health.OnNetworkFailure(),
             _ => rt.Health.OnUnexpectedFailure(),
         };
         Log.Warning("[{Account}] {Type}: {Message}", rt.Label, inner.GetType().Name, inner.Message);
