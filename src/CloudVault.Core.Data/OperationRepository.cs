@@ -56,6 +56,19 @@ public sealed class OperationRepository(SqliteConnection c)
         return l;
     }
 
+    /// <summary>
+    /// The live ops the coalescing rules (spec 15.3) can look at: those for the same item, plus queued trashes (ancestor/descendant checks).
+    /// Reading the whole queue for every new op made a copy of hundreds of thousands of files slower with every file.
+    /// </summary>
+    private List<OperationRow> LiveRelevantTo(string accountId, long itemId)
+    {
+        using var cmd = Cmd($"SELECT {Cols} FROM operations WHERE account_id=@a AND state IN ('PENDING','RUNNING','WAIT_RETRY','WAIT_BUDGET','BLOCKED') AND (item_id=@i OR kind='TRASH') ORDER BY op_id", ("@a", accountId), ("@i", itemId));
+        var l = new List<OperationRow>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read()) l.Add(Read(r));
+        return l;
+    }
+
     public List<OperationRow> ByState(string state, string? accountId = null, int take = 200)
     {
         using var cmd = Cmd($"SELECT {Cols} FROM operations WHERE state=@s AND (@a IS NULL OR account_id=@a) ORDER BY op_id LIMIT @n", ("@s", state), ("@a", accountId), ("@n", take));
@@ -75,7 +88,7 @@ public sealed class OperationRepository(SqliteConnection c)
     /// <summary>Adds an op after applying the coalescing rules of spec 15.3. Returns the op id that now carries the intent (0 = nothing left to do).</summary>
     public long Enqueue(string accountId, OpKind kind, long itemId, JsonObject payload, long? dependsOn = null, DateTimeOffset? notBefore = null)
     {
-        var live = Live(accountId);
+        var live = LiveRelevantTo(accountId, itemId);
         var pending = live.Select(o => new QueueOp(o.OpId, o.Kind, o.ItemId, o.State, o.NextAttempt, o.DependsOn)).ToList();
         var incoming = new QueueOp(0, kind, itemId, OpState.Pending, null, dependsOn);
         var res = QueueCoalescer.Coalesce(pending, incoming, IsDescendant);
@@ -126,19 +139,37 @@ public sealed class OperationRepository(SqliteConnection c)
     }
 
     /// <summary>Atomically picks the next runnable op for a worker and marks it RUNNING.</summary>
+    private static readonly string[] MetadataKinds = ["CREATE_FOLDER", "RENAME", "MOVE", "TRASH", "UNTRASH"];
+    private static readonly string[] UploadKinds = ["UPLOAD_NEW", "UPLOAD_UPDATE", "XACCOUNT_COPY"];
+
+    // Same rules as QueueScheduler.PickNext (not paused, due, right kind of worker, dependency done, oldest live op of its item), but decided by the
+    // database with indexes instead of loading every live op: with hundreds of thousands queued, loading them all per claim starved the workers.
+    private const string NextRunnable = @"
+        SELECT o.op_id FROM operations o
+        WHERE o.account_id=@a AND o.kind=@k AND o.state IN ('PENDING','WAIT_RETRY','WAIT_BUDGET')
+          AND (o.next_attempt IS NULL OR o.next_attempt<=@n)
+          AND (o.depends_on IS NULL OR EXISTS (SELECT 1 FROM operations d WHERE d.op_id=o.depends_on AND d.state='DONE'))
+          AND NOT EXISTS (SELECT 1 FROM operations p WHERE p.item_id=o.item_id AND p.op_id<o.op_id AND p.state IN ('PENDING','RUNNING','WAIT_RETRY','WAIT_BUDGET','BLOCKED'))
+        ORDER BY o.op_id LIMIT 1";
+
+    /// <summary>Atomically picks the next runnable op for a worker and marks it RUNNING. Losing a race to another worker just tries the next op.</summary>
     public OperationRow? Claim(string accountId, DateTimeOffset now, bool accountPaused, bool metadataWorker)
     {
-        using var tx = c.BeginTransaction();
-        var live = Live(accountId);
-        var byId = live.ToDictionary(o => o.OpId);
-        var pick = QueueScheduler.PickNext(
-            live.Select(o => new QueueOp(o.OpId, o.Kind, o.ItemId, o.State, o.NextAttempt, o.DependsOn)).ToList(),
-            now, accountPaused, metadataWorker, id => byId.TryGetValue(id, out var d) ? d.State : (Get(id)?.State));
-        if (pick is null) { tx.Rollback(); return null; }
-        using var upd = Cmd("UPDATE operations SET state='RUNNING',updated_at=@t WHERE op_id=@i AND state IN ('PENDING','WAIT_RETRY','WAIT_BUDGET')", ("@t", Now()), ("@i", pick.OpId));
-        if (upd.ExecuteNonQuery() != 1) { tx.Rollback(); return null; }      // another worker took it
-        tx.Commit();
-        return Get(pick.OpId);
+        if (accountPaused) return null;
+        var kinds = metadataWorker ? MetadataKinds : UploadKinds;
+        for (var attempt = 0; attempt < 12; attempt++)
+        {
+            long? best = null;
+            foreach (var k in kinds)
+            {
+                using var q = Cmd(NextRunnable, ("@a", accountId), ("@k", k), ("@n", now.ToUnixTimeSeconds()));
+                if (q.ExecuteScalar() is long id && (best is null || id < best)) best = id;
+            }
+            if (best is null) return null;
+            using var upd = Cmd("UPDATE operations SET state='RUNNING',updated_at=@t WHERE op_id=@i AND state IN ('PENDING','WAIT_RETRY','WAIT_BUDGET')", ("@t", Now()), ("@i", best.Value));
+            if (upd.ExecuteNonQuery() == 1) return Get(best.Value);
+        }
+        return null;
     }
 
     public void SetUploadSession(long opId, string? uri, long offset, long total)

@@ -16,7 +16,14 @@ public sealed class FakeGateway : IDriveGateway
     public Func<string, DriveException?>? Fail;           // called with call name; return an exception to throw
     private int _id = 100;
 
-    private void Enter(string call) { Calls.Add(call); var e = Fail?.Invoke(call); if (e is not null) throw e; }
+    public int LatencyMs;                                  // simulated round-trip time, outside the lock so parallel callers overlap
+    private readonly object _sync = new();
+    private void Enter(string call)
+    {
+        if (LatencyMs > 0) Thread.Sleep(LatencyMs);
+        lock (_sync) Calls.Add(call);
+        var e = Fail?.Invoke(call); if (e is not null) throw e;
+    }
     public static string Md5(byte[] b) => Convert.ToHexString(MD5.HashData(b)).ToLowerInvariant();
 
     public DriveFile Seed(string id, string name, string parent, byte[]? data = null, string rev = "r1", bool folder = false)
@@ -44,13 +51,17 @@ public sealed class FakeGateway : IDriveGateway
 
     public Task<Uri> StartResumableUploadAsync(UploadTarget t, long size, CancellationToken ct)
     {
-        Enter("start"); Starts++;
-        var uri = $"https://upload/{Guid.NewGuid():N}"; Sessions[uri] = new Session { T = t, Size = size };
+        Enter("start");
+        var uri = $"https://upload/{Guid.NewGuid():N}"; lock (_sync) { Starts++; Sessions[uri] = new Session { T = t, Size = size }; }
         return Task.FromResult(new Uri(uri));
     }
     public Task<UploadProgress> UploadChunkAsync(Uri session, Stream data, long offset, long size, CancellationToken ct)
     {
         Enter("chunk");
+        lock (_sync) return ChunkLocked(session, data, offset, size);
+    }
+    private Task<UploadProgress> ChunkLocked(Uri session, Stream data, long offset, long size)
+    {
         var s = Sessions[session.ToString()];
         if (offset != s.Data.Length) return Task.FromResult(new UploadProgress(false, s.Data.Length, null));
         data.CopyTo(s.Data);

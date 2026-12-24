@@ -19,8 +19,8 @@ public sealed class SchemaTests : IDisposable
 
     [Fact] public void Migration_sets_user_version_and_is_idempotent()
     {
-        Assert.Equal(3, Database.Migrate(_c));
-        Assert.Equal(3L, Q("PRAGMA user_version"));
+        Assert.Equal(4, Database.Migrate(_c));
+        Assert.Equal(4L, Q("PRAGMA user_version"));
     }
 
     [Fact] public void The_once_a_second_progress_queries_use_an_index_not_a_table_scan()
