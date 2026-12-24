@@ -3,7 +3,7 @@
     <OutputName>CloudVault</OutputName>
     <Platform>x64</Platform>
     <InstallerPlatform>x64</InstallerPlatform>
-    <ProductVersion Condition="'$(ProductVersion)' == ''">1.0.0</ProductVersion>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">1.0.1</ProductVersion>
     <DefineConstants>PublishDir=$(MSBuildThisFileDirectory)..\..\artifacts\publish;ProductVersion=$(ProductVersion)</DefineConstants>
     <SuppressIces>ICE38;ICE64;ICE91</SuppressIces>
   </PropertyGroup>

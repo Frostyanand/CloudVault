@@ -24,9 +24,10 @@
                                 </StackPanel>
                                 <TextBlock Text="{Binding Email}" Style="{StaticResource Muted}"/>
                                 <TextBlock Text="{Binding UsageText}" Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0"/>
+                                <TextBlock Text="{Binding Detail}" Visibility="{Binding DetailVisibility}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="Sign in again" Padding="12,5" Margin="0,0,6,0" Tag="{Binding AccountId}" Click="OnReauth"/>
+                                <Button Content="Sign in again" Visibility="{Binding SignInVisibility}" Padding="12,5" Margin="0,0,6,0" Tag="{Binding AccountId}" Click="OnReauth"/>
                                 <Button Content="Rename" Padding="12,5" Margin="0,0,6,0" Tag="{Binding AccountId}" Click="OnRename"/>
                                 <Button Content="Disconnect" Padding="12,5" Tag="{Binding AccountId}" Click="OnDisconnect"/>
                             </StackPanel>

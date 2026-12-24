@@ -19,6 +19,10 @@ public sealed partial class AccountVm(AccountInfo info) : ObservableObject
     public bool Paused => Info.Paused;
     public bool IsFull => Info.QuotaLimit > 0 && Info.QuotaUsage >= Info.QuotaLimit;
     public bool NeedsSignIn => Info.State == "AUTH_REQUIRED";
+    /// <summary>"Sign in again" only matters when Google rejected the sign-in (or the account is stuck in Problem); otherwise it is just noise.</summary>
+    public System.Windows.Visibility SignInVisibility => NeedsSignIn || Info.State == "ERROR" ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+    public string Detail => Info.State is "ERROR" or "AUTH_REQUIRED" && !string.IsNullOrWhiteSpace(Info.LastError) ? "Last error: " + Info.LastError : "";
+    public System.Windows.Visibility DetailVisibility => Detail.Length > 0 ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
     public string StateText => Info.Paused ? "Paused" : Info.State switch
     {
         "ACTIVE" => IsFull ? "Full" : "Up to date", "CRAWLING" => "Indexing", "OFFLINE" => "Offline", "AUTH_REQUIRED" => "Sign in needed",
