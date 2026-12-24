@@ -61,6 +61,8 @@ if (args.Contains("--stop"))
     catch (Exception) { /* not running */ }
     var me = Environment.ProcessId; var until = DateTime.UtcNow.AddSeconds(15);
     while (DateTime.UtcNow < until && System.Diagnostics.Process.GetProcessesByName("CloudVault.Core").Any(p => p.Id != me)) await Task.Delay(300);
+    // still there after 15 s: end it (state is crash-safe) so an installer is never blocked by a locked file
+    foreach (var p in System.Diagnostics.Process.GetProcessesByName("CloudVault.Core").Where(p => p.Id != me)) { try { p.Kill(); p.WaitForExit(5000); } catch (Exception) { } }
     foreach (var t in System.Diagnostics.Process.GetProcessesByName("CloudVault.Tray")) { try { t.CloseMainWindow(); t.WaitForExit(3000); if (!t.HasExited) t.Kill(); } catch (Exception) { } }
     return 0;
 }

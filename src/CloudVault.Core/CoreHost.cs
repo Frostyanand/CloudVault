@@ -175,8 +175,8 @@ public sealed class CoreHost
         // shutdown: stop new work, unmount, checkpoint (spec 6)
         Say("Shutting down...");
         // Safety net: an update or restart must never wait on a stuck shutdown. The database is crash-safe (WAL, unfinished work is re-queued at the next start),
-        // so after 12 s the process ends regardless of what is still winding down.
-        new Thread(() => { Thread.Sleep(TimeSpan.FromSeconds(12)); try { Log.Warning("Shutdown took longer than 12 s; ending the process."); Serilog.Log.CloseAndFlush(); } catch { } Environment.Exit(0); }) { IsBackground = true, Name = "shutdown-watchdog" }.Start();
+        // so after 12 s the process is terminated outright (Environment.Exit can itself wait on the stuck native parts).
+        new Thread(() => { Thread.Sleep(TimeSpan.FromSeconds(12)); try { Log.Warning("Shutdown took longer than 12 s; ending the process."); Serilog.Log.CloseAndFlush(); } catch { } System.Diagnostics.Process.GetCurrentProcess().Kill(); }) { IsBackground = true, Name = "shutdown-watchdog" }.Start();
         Ipc.Dispose();
         foreach (var rt in Runtimes.Values) rt.Stop();
         ShellIntegration.Unregister();
