@@ -9,6 +9,7 @@ namespace CloudVault.Tray.Pages;
 public sealed partial class QueueRow(QueueItem q) : ObservableObject
 {
     public long OpId => q.OpId;
+    public string State => q.State;
     public string Path => q.Path;
     public string Kind => q.Kind switch { "UPLOAD_NEW" or "UPLOAD_UPDATE" => "Upload", "RENAME" => "Rename", "MOVE" => "Move", "TRASH" => "Delete", "CREATE_FOLDER" => "New folder", "UNTRASH" => "Restore", var k => k };
     public string? Error => q.LastError ?? "It will be retried when you press Retry.";
@@ -22,26 +23,41 @@ public sealed partial class QueueRow(QueueItem q) : ObservableObject
 public partial class TransfersPage : PageBase
 {
     private readonly ObservableCollection<QueueRow> _active = [], _failed = [];
-    private string _signature = ""; private bool _limitsLoaded;
+    private bool _limitsLoaded;
     public TransfersPage() { InitializeComponent(); Active.ItemsSource = _active; Failed.ItemsSource = _failed; }
+
+    private const int ShownRows = 60;
 
     public override async Task ReloadAsync()
     {
-        var a = await Get(c => c.GetQueueAsync(null, "active", 0, 200)); var f = await Get(c => c.GetQueueAsync(null, "failed", 0, 200));
+        var a = await Get(c => c.GetQueueAsync(null, "active", 0, ShownRows)); var f = await Get(c => c.GetQueueAsync(null, "failed", 0, ShownRows));
         if (a is null || f is null) { Sub.Text = "Not available while CloudVault is not running."; return; }
-        // rebuilding the lists on every refresh would jump the scroll position back to the top, so only do it when they changed
-        var sig = string.Join(',', a.Items.Select(q => $"{q.OpId}:{q.State}")) + "|" + string.Join(',', f.Items.Select(q => $"{q.OpId}:{q.State}"));
-        if (sig != _signature) { _signature = sig; _active.Clear(); foreach (var q in a.Items) _active.Add(new QueueRow(q)); _failed.Clear(); foreach (var q in f.Items) _failed.Add(new QueueRow(q)); }
-        NoActive.Visibility = _active.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        NoFailed.Visibility = _failed.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        var st = State.Status; Sub.Text = st is null ? "" : $"{a.Total} in the queue" + (st.UploadBytesPerSec > 1 ? $"  ·  uploading {Fmt.Rate(st.UploadBytesPerSec)}" : "") + (st.DownloadBytesPerSec > 1 ? $"  ·  downloading {Fmt.Rate(st.DownloadBytesPerSec)}" : "");
+        UiTrace.Time("transfers page", () =>
+        {
+            // only the rows that changed are touched: rebuilding every row on each refresh froze the window during big uploads (and jumped the scroll position)
+            Sync(_active, a.Items); Sync(_failed, f.Items);
+            NoActive.Visibility = _active.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            NoFailed.Visibility = _failed.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            var st = State.Status; Sub.Text = st is null ? "" : $"{a.Total} in the queue" + (a.Total > ShownRows ? $" (showing the newest {ShownRows})" : "") + (st.UploadBytesPerSec > 1 ? $"  ·  uploading {Fmt.Rate(st.UploadBytesPerSec)}" : "") + (st.DownloadBytesPerSec > 1 ? $"  ·  downloading {Fmt.Rate(st.DownloadBytesPerSec)}" : "");
+        });
         var s = _limitsLoaded ? null : await Get(c => c.GetSettingsAsync());   // load once: refreshing would overwrite what the user is typing
         if (s is not null) { _limitsLoaded = true; UpLimit.Text = s.Bandwidth.UploadKBps.ToString(); DownLimit.Text = s.Bandwidth.DownloadKBps.ToString(); }
     }
 
+    /// <summary>Brings the list in line with the new items by removing rows that are gone and adding new ones, in order, leaving the rest untouched.</summary>
+    private static void Sync(ObservableCollection<QueueRow> rows, IReadOnlyList<QueueItem> items)
+    {
+        var wanted = items.ToDictionary(q => q.OpId);
+        for (var i = rows.Count - 1; i >= 0; i--) if (!wanted.TryGetValue(rows[i].OpId, out var q) || rows[i].State != q.State) rows.RemoveAt(i);
+        var have = rows.Select(r => r.OpId).ToHashSet();
+        for (var i = 0; i < items.Count; i++)
+            if (!have.Contains(items[i].OpId)) rows.Insert(Math.Min(i, rows.Count), new QueueRow(items[i]));
+    }
+
     public void Progress(long opId, long done, long total, double rate)
     {
-        var row = _active.FirstOrDefault(r => r.OpId == opId); if (row is null || total <= 0) return;
+        if (total <= 0 || rate < 0) return;
+        var row = _active.FirstOrDefault(r => r.OpId == opId); if (row is null) return;
         row.Fraction = (double)done / total;
         var eta = rate > 1 ? $"  ·  {Fmt.Duration((long)((total - done) / rate))} left" : "";
         row.Speed = $"{Fmt.Bytes(done)} of {Fmt.Bytes(total)}  {Fmt.Rate(rate)}{eta}";

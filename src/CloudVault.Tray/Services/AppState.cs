@@ -76,17 +76,17 @@ public sealed partial class AppState : ObservableObject
             _lastRefresh = DateTime.UtcNow;
             var status = await _conn.QueryAsync(a => a.GetStatusAsync());
             var accounts = await _conn.QueryAsync(a => a.GetAccountsAsync());
-            _ui.Invoke(() =>
+            _ui.Invoke(() => UiTrace.Time("status refresh", () =>
             {
                 Status = status;
                 foreach (var gone in Accounts.Where(v => accounts.All(a => a.AccountId != v.AccountId)).ToList()) Accounts.Remove(gone);
                 foreach (var a in accounts)
                 {
                     var vm = Accounts.FirstOrDefault(v => v.AccountId == a.AccountId);
-                    if (vm is null) Accounts.Add(new AccountVm(a)); else vm.Update(a);
+                    if (vm is null) Accounts.Add(new AccountVm(a)); else if (!Equals(vm.Info, a)) vm.Update(a);   // unchanged accounts are left alone
                 }
                 Recompute();
-            });
+            }));
         }
         catch (Exception) { /* connection dropped: Disconnected handler resets the view */ }
         finally { Interlocked.Exchange(ref _refreshing, 0); }
@@ -102,11 +102,10 @@ public sealed partial class AppState : ObservableObject
         else if (s.OpsRunning > 0 || s.Crawling) State = TrayState.Syncing;
         else State = TrayState.Synced;
 
-        var speed = s.UploadBytesPerSec + s.DownloadBytesPerSec;
-        var what = State switch
+                var what = State switch
         {
             TrayState.Paused => "paused", TrayState.Offline => "offline", TrayState.Attention => "needs attention",
-            TrayState.Syncing => s.OpsRunning > 0 ? $"{s.OpsRunning} transfer(s){(speed > 1 ? " (" + Fmt.Rate(speed) + ")" : "")}" : "indexing", _ => "up to date",
+            TrayState.Syncing => s.OpsRunning > 0 ? $"{s.OpsRunning} transfer(s){""}" : "indexing", _ => "up to date",
         };
         Tooltip = $"CloudVault — {Accounts.Count} account{(Accounts.Count == 1 ? "" : "s")}, {what}";
         Updated?.Invoke();

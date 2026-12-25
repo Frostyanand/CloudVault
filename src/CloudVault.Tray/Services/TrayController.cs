@@ -26,12 +26,21 @@ public sealed class TrayController : IDisposable
 
     public void Show() { _icon.ForceCreate(); BuildMenu(); }
 
-    private void Refresh()
+    private TrayState? _shownState; private string? _shownTip; private string? _menuKey;
+
+    /// <summary>
+    /// Runs on every status refresh. Each change of the icon, tooltip or menu is a call to Explorer that the UI thread waits for, so only what really changed is sent
+    /// (it used to rebuild the icon and the whole menu every 2 seconds, which froze the window whenever Explorer was busy).
+    /// </summary>
+    private void Refresh() => UiTrace.Time("tray refresh", () =>
     {
-        _icon.Icon = IconFactory.IconFor(_app.State.State);
-        _icon.ToolTipText = _app.State.Tooltip;
-        BuildMenu();   // the right-click menu must match the current state (Start vs Pause), not the state at startup
-    }
+        var st = _app.State;
+        if (_shownState != st.State) { _icon.Icon = IconFactory.IconFor(st.State); _shownState = st.State; }
+        if (_shownTip != st.Tooltip) { _icon.ToolTipText = st.Tooltip; _shownTip = st.Tooltip; }
+        // the right-click menu must match the current state (Start vs Pause, account list), not the state at startup
+        var key = $"{st.Connected}|{st.Status?.GlobalPaused}|{st.Status?.MountLetter}|" + string.Join(';', st.Accounts.Select(a => $"{a.AccountId}{a.Paused}{a.StateText}"));
+        if (_menuKey != key) { _menuKey = key; BuildMenu(); }
+    });
 
     private async void OnLeftClick()
     {

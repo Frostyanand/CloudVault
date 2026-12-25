@@ -21,6 +21,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        UiTrace.Start(Dispatcher);
         // an unexpected error in a click handler must not silently end the tray program
         DispatcherUnhandledException += (_, ev) => { ev.Handled = true; LogCrash(ev.Exception); MessageBox.Show("Something unexpected went wrong, but CloudVault is still running.\n\n" + ev.Exception.Message, "CloudVault", MessageBoxButton.OK, MessageBoxImage.Warning); };
         AppDomain.CurrentDomain.UnhandledException += (_, ev) => LogCrash(ev.ExceptionObject as Exception ?? new Exception(ev.ExceptionObject?.ToString()));

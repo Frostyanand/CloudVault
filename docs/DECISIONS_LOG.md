@@ -120,3 +120,6 @@ After the campus network started resetting secure connections, uploads in flight
 
 ## D-047 Saved Offline state is cleared after a restart (1.0.6)
 Core re-probes accounts that were saved as Offline/Problem by starting them as Active in memory, so the first successful call looked like "no change" and the database kept saying OFFLINE (the screen showed Offline although uploads worked). `AccountRuntime.SavedAsProblem` remembers that the database is out of date, and the first success after start saves Active.
+
+## D-048 Window freezes during uploads (1.0.7)
+The Tray refreshed the notification-area icon, tooltip and whole right-click menu every 2 seconds (the tooltip even contained the upload speed, so it always changed). Each of those is a call to Explorer that the UI thread waits for, so the window froze whenever Explorer was busy. The Transfers page also cleared and rebuilt up to 400 rows on every change. Now: icon, tooltip and menu are only updated when they really change (the tooltip no longer shows speed), unchanged accounts are not re-applied, the Transfers page updates only changed rows and shows the newest 60 per list, and `UiTrace` times UI-thread work and logs anything slow, or any freeze over 1.5 s, to `logs\tray-slow.log` so a remaining cause can be identified.
