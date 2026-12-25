@@ -52,6 +52,8 @@ public sealed class DriveGateway : IDriveGateway, IDisposable
         var handler = new SocketsHttpHandler
         {
             MaxConnectionsPerServer = 16,
+            ConnectTimeout = TimeSpan.FromSeconds(30),
+            KeepAlivePingPolicy = HttpKeepAlivePingPolicy.WithActiveRequests, KeepAlivePingDelay = TimeSpan.FromSeconds(20), KeepAlivePingTimeout = TimeSpan.FromSeconds(20),   // notices a dead HTTP/2 connection
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             EnableMultipleHttp2Connections = true,
             AutomaticDecompression = DecompressionMethods.None, // never for alt=media (Range offsets)
@@ -222,9 +224,9 @@ public sealed class DriveGateway : IDriveGateway, IDisposable
         {
             using var req = await Authed(HttpMethod.Get, $"{Files}/{Uri.EscapeDataString(fileId)}?alt=media").ConfigureAwait(false);
             req.Headers.Range = new RangeHeaderValue(offset, length is null ? null : offset + length - 1);
-            var resp = await _raw.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, t).ConfigureAwait(false);
+            var resp = await SendAsync(req, TimeSpan.FromSeconds(60), t, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode) throw await ToApiException(resp).ConfigureAwait(false);
-            var s = await resp.Content.ReadAsStreamAsync(t).ConfigureAwait(false);
+            var s = (Stream)new IdleTimeoutStream(await resp.Content.ReadAsStreamAsync(t).ConfigureAwait(false), TimeSpan.FromSeconds(60));
             if (resp.StatusCode == HttpStatusCode.OK && offset > 0)
             {
                 if (offset >= 1024 * 1024) { resp.Dispose(); throw new HttpRequestException("Server ignored Range", null, HttpStatusCode.ServiceUnavailable); }
@@ -232,6 +234,18 @@ public sealed class DriveGateway : IDriveGateway, IDisposable
             }
             return s;
         }, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends one request with a time limit. The shared client has no overall timeout (big transfers are legitimate), so without this a request on a connection
+    /// that died during a network outage waits forever and keeps its worker slot. A timeout is reported like any network failure, so it is retried.
+    /// </summary>
+    private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, TimeSpan limit, CancellationToken t, HttpCompletionOption option = HttpCompletionOption.ResponseContentRead)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(t);
+        cts.CancelAfter(limit);
+        try { return await _raw.SendAsync(req, option, cts.Token).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (!t.IsCancellationRequested) { throw new HttpRequestException($"No response from Google within {limit.TotalSeconds:0} seconds."); }
     }
 
     private static async Task DiscardAsync(Stream s, long n, CancellationToken ct)
@@ -273,7 +287,7 @@ public sealed class DriveGateway : IDriveGateway, IDisposable
             req.Content = new StringContent(JsonSerializer.Serialize(meta.Where(kv => kv.Value is not null).ToDictionary(k => k.Key, k => k.Value)), Encoding.UTF8, "application/json");
             req.Headers.Add("X-Upload-Content-Length", size.ToString());
             req.Headers.Add("X-Upload-Content-Type", tg.MimeType);
-            using var resp = await _raw.SendAsync(req, t).ConfigureAwait(false);
+            using var resp = await SendAsync(req, TimeSpan.FromSeconds(60), t).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode) throw await ToApiException(resp).ConfigureAwait(false);
             return resp.Headers.Location ?? throw new HttpRequestException("No upload session URI returned");
         }, ct);
@@ -287,7 +301,7 @@ public sealed class DriveGateway : IDriveGateway, IDisposable
         {
             using var req = new HttpRequestMessage(HttpMethod.Put, session) { Content = new ByteArrayContent(bytes) };
             req.Content.Headers.ContentRange = bytes.Length == 0 ? new ContentRangeHeaderValue(size) : new ContentRangeHeaderValue(offset, offset + bytes.Length - 1, size);
-            using var resp = await _raw.SendAsync(req, t).ConfigureAwait(false);
+            using var resp = await SendAsync(req, TimeSpan.FromSeconds(60 + bytes.Length / 50_000.0), t).ConfigureAwait(false);   // allows a slow line (down to about 50 KB/s)
             return await ReadUploadResponse(resp, t).ConfigureAwait(false);
         }, ct);
     }
@@ -297,7 +311,7 @@ public sealed class DriveGateway : IDriveGateway, IDisposable
         {
             using var req = new HttpRequestMessage(HttpMethod.Put, session) { Content = new ByteArrayContent([]) };
             req.Content.Headers.TryAddWithoutValidation("Content-Range", $"bytes */{size}");
-            using var resp = await _raw.SendAsync(req, t).ConfigureAwait(false);
+            using var resp = await SendAsync(req, TimeSpan.FromSeconds(60), t).ConfigureAwait(false);
             if (resp.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone) return null;       // session expired
             var p = await ReadUploadResponse(resp, t).ConfigureAwait(false);
             return p.Complete ? size : p.NextOffset;

@@ -227,7 +227,7 @@ public sealed class CoreHost
         rt.Workers = new AccountWorkers(DbPath, id, rt.Gateway, eo, Cfg.Api.UploadConcurrency, 2) { Log = m => Log.Information("[{Account}] {Message}", label, m), Warn = (lvl, title, body) => Ipc?.Broadcast("Notification", new NotificationInfo(lvl, title, body, null)) };
         rt.Workers.Start();
         var quotaConn = Database.Open(DbPath); var quota = new QuotaService(quotaConn, id, rt.Gateway);
-        rt.QuotaTimer = new Timer(async _ => { if (!rt.Health.ShouldAttemptNetwork()) return; try { await quota.RefreshAsync(default); rt.Health.OnSuccess(); } catch (Exception e) { OnFailure(rt, e); } }, null, TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(Cfg.Sync.QuotaRefreshMinutes));
+        rt.QuotaTimer = new Timer(async _ => { if (!rt.Health.ShouldAttemptNetwork()) return; try { await quota.RefreshAsync(default); OnRecovered(rt); } catch (Exception e) { OnFailure(rt, e); } }, null, TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(Cfg.Sync.QuotaRefreshMinutes));
 
         if (rt.RootId == "" || !crawled) { Log.Warning("[{Account}] crawl not finished; not polling", label); return; }
         var pc = Database.Open(DbPath);
@@ -238,7 +238,7 @@ public sealed class CoreHost
             if (new SyncControl(chk).IsPaused(id) || !rt.Health.ShouldAttemptNetwork()) return;
             try
             {
-                var res = await poller.PollOnceAsync(ct); rt.Health.OnSuccess();
+                var res = await poller.PollOnceAsync(ct); OnRecovered(rt);
                 if (res.Applied > 0 || res.Reconciled) Say($"  [{label}] poll applied {res.Applied} change(s){(res.Reconciled ? " (reconcile)" : "")}");
                 if (res.Applied > 0) Ipc?.Broadcast("QueueChanged", id);
             }
@@ -246,6 +246,16 @@ public sealed class CoreHost
         }, TimeSpan.FromSeconds(Cfg.Sync.PollSeconds)) { Log = m => Log.Warning("[{Account}] {Message}", label, m) };
         rt.Workers.OpFinished = () => { rt.Poller!.SoonAfterOwnOp(TimeSpan.FromSeconds(Cfg.Sync.PollAfterOwnOpSeconds)); Ipc?.Broadcast("QueueChanged", id); };
         rt.Poller.Start();
+    }
+
+    /// <summary>A call worked: an account that was Offline or in Problem is Active again, and that is saved and shown (it used to stay "Offline" on screen).</summary>
+    internal void OnRecovered(AccountRuntime rt)
+    {
+        var before = rt.Health.State; var after = rt.Health.OnSuccess();
+        if (after == before) return;
+        lock (_dbLock) Sync.SetState(rt.Id, AccountStates.ToDb(after), null);
+        Log.Information("[{Account}] state {Before} -> {After}", rt.Label, before, after);
+        Ipc?.Broadcast("AccountChanged", rt.Id); Ipc?.Broadcast("StatusChanged");
     }
 
     /// <summary>Maps a failure to the account's state (spec 8). One account's failure never touches another's.</summary>
