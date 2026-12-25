@@ -6,6 +6,14 @@ public class ConfigTests
 {
     private static CloudVaultConfig P(string? json, out List<string> w) => CloudVaultConfig.Parse(json, out w, s => s.Replace("%LOCALAPPDATA%", @"C:\Users\x\AppData\Local"));
 
+    [Fact] public void Finished_uploads_are_kept_in_the_cache_unless_switched_off()
+    {
+        Assert.True(P(null, out _).Cache.KeepFinishedUploads);
+        var off = P("{\"cache\":{\"keepFinishedUploads\":false}}", out var w);
+        Assert.Empty(w); Assert.False(off.Cache.KeepFinishedUploads);
+        Assert.False(P(off.ToJson(), out _).Cache.KeepFinishedUploads);   // survives being saved and read back
+    }
+
     [Fact] public void Empty_input_gives_the_spec_defaults_without_warnings()
     {
         var c = P(null, out var w);

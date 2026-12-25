@@ -29,6 +29,8 @@
                         <TextBlock Text="Always keep free on that disk (GB)" VerticalAlignment="Center"/>
                         <TextBox x:Name="MinFree" Width="70" Margin="10,0,0,0"/>
                     </StackPanel>
+                    <CheckBox x:Name="KeepUploads" Content="Keep files in the cache after they finish uploading" Margin="0,12,0,0"/>
+                    <TextBlock Text="Off: a finished upload is removed from the cache straight away (the copy on Google Drive stays), so opening it later downloads it again." Style="{StaticResource Muted}" FontSize="12"/>
                     <TextBlock Text="When the limit is reached the least recently used files are removed from the cache. Files kept offline and files still waiting to upload are never removed." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
                 </StackPanel>
             </Border>

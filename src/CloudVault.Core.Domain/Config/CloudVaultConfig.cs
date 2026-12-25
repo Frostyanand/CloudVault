@@ -12,6 +12,8 @@ public sealed class CacheConfig
 {
     public string Directory { get; set; } = @"%LOCALAPPDATA%\CloudVault\cache";
     public double MaxSizeGb { get; set; } = 100; public double MinFreeDiskGb { get; set; } = 30; public int MaxAgeDays { get; set; }
+    /// <summary>After an upload finishes, the cache may keep the file so opening it again needs no download. Off: the staging copy is deleted right away.</summary>
+    public bool KeepFinishedUploads { get; set; } = true;
     public int BlockSizeKb { get; set; } = 1024; public int ReadAheadMb { get; set; } = 32; public int InitialChunkMb { get; set; } = 16; public int MaxChunkMb { get; set; } = 256;
     public int StreamsPerFile { get; set; } = 4; public int SmallFileMb { get; set; } = 8;
 }

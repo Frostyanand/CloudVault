@@ -34,7 +34,7 @@ public partial class SettingsPage : PageBase
         LeftClick.SelectedItem ??= LeftClick.Items[0];
         StartAtLogon.IsChecked = await Get<bool?>(async c => await c.GetStartAtLogonAsync()) ?? _cfg.Tray.StartAtLogon; Budget.Text = _cfg.Upload.DailyBudgetGb.ToString("0.#");
         foreach (ComboBoxItem i in LogLevel.Items) if ((string)i.Content == _cfg.Logging.Level) LogLevel.SelectedItem = i;
-        AutoUpdate.IsChecked = _cfg.Updates.AutoInstall;
+        AutoUpdate.IsChecked = _cfg.Updates.AutoInstall; KeepUploads.IsChecked = _cfg.Cache.KeepFinishedUploads;
         UpConc.Text = _cfg.Api.UploadConcurrency.ToString(); Rps.Text = _cfg.Api.RequestsPerSecond.ToString("0.#"); Burst.Text = _cfg.Api.Burst.ToString();
         MetaConc.Text = _cfg.Api.MetadataConcurrency.ToString(); DownConc.Text = _cfg.Api.DownloadStreamsPerAccount.ToString(); FileStreams.Text = _cfg.Cache.StreamsPerFile.ToString();
         await CheckCache();
@@ -81,7 +81,7 @@ public partial class SettingsPage : PageBase
         _cfg.Cache.Directory = CacheDir.Text.Trim(); _cfg.Cache.MaxSizeGb = SizeSlider.Value; _cfg.Cache.MinFreeDiskGb = minFree;
         _cfg.Mount.DriveLetter = letter; _cfg.Tray.LeftClick = (string)((ComboBoxItem)LeftClick.SelectedItem).Tag; _cfg.Tray.StartAtLogon = StartAtLogon.IsChecked == true;
         _cfg.Api.UploadConcurrency = upc; _cfg.Api.RequestsPerSecond = rps; _cfg.Api.Burst = burst; _cfg.Api.MetadataConcurrency = mc; _cfg.Api.DownloadStreamsPerAccount = dc;
-        _cfg.Cache.StreamsPerFile = fs; _cfg.Updates.AutoInstall = AutoUpdate.IsChecked == true;
+        _cfg.Cache.StreamsPerFile = fs; _cfg.Updates.AutoInstall = AutoUpdate.IsChecked == true; _cfg.Cache.KeepFinishedUploads = KeepUploads.IsChecked == true;
         _cfg.Upload.DailyBudgetGb = budget; _cfg.Logging.Level = (string)((ComboBoxItem)LogLevel.SelectedItem).Content;
         try
         {

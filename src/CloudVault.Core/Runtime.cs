@@ -35,6 +35,8 @@ sealed class CacheManager : IFileDataProvider, IDisposable
     public Action<string>? Log { get; set; }
     /// <summary>The configured cache size limit, read when needed because Settings can change it while running.</summary>
     public Func<long> MaxCacheBytes { get; set; } = () => long.MaxValue;
+    /// <summary>Settings: whether a finished upload may stay in the cache (off: its staging copy is deleted at once).</summary>
+    public Func<bool> KeepFinishedUploads { get; set; } = () => true;
     public const int OpenWindowSeconds = 60;
 
     public CacheManager(string cacheDir, Func<string, IRangeSource?> sourceFor, BlockCacheOptions opt, string dbPath, int accountStreamLimit = 8)
@@ -151,6 +153,7 @@ sealed class CacheManager : IFileDataProvider, IDisposable
         try
         {
             if (item.DriveId is null || string.IsNullOrEmpty(item.HeadRevisionId)) return false;
+            if (!KeepFinishedUploads()) return false;
             var size = new System.IO.FileInfo(stagingPath).Length;
             if (size != item.Size) return false;
             var dest = PathFor(item);
