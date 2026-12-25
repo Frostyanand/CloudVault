@@ -91,6 +91,7 @@ public sealed class CoreHost
         using var _db = Db;
         var report = StartupRecovery.Recover(Db, Path.Combine(dataDir, "staging"), Cfg.Cache.Directory);
         Log.Information("recovery {@Report}", report);
+        if (report.FinishedStagingRemoved > 0) Log.Information("removed {N} leftover staging copy(ies) of finished uploads", report.FinishedStagingRemoved);
         if (report.OrphanStagingFiles > 0) Say($"{report.OrphanStagingFiles} unrecognised staging file(s) moved to staging\\recovered.");
         StartupRecovery.Backup(Db, Path.Combine(dataDir, "backup"));
         Sync = new SyncControl(Db);
@@ -110,7 +111,7 @@ public sealed class CoreHost
         DownLimiter = new BandwidthLimiter(() => (long)Cfg.Bandwidth.DownloadKBps * 1024);
         UpLimiter = new BandwidthLimiter(() => (long)Cfg.Bandwidth.UploadKBps * 1024);
         var cacheOpt = new BlockCacheOptions { Limiter = DownLimiter, InitialChunkMb = Cfg.Cache.InitialChunkMb, MaxChunkMb = Cfg.Cache.MaxChunkMb, SmallFileMb = Cfg.Cache.SmallFileMb, StreamsPerFile = Cfg.Cache.StreamsPerFile, ReadAheadMb = Cfg.Cache.ReadAheadMb };
-        Mgr = new CacheManager(Cfg.Cache.Directory, id => Runtimes.TryGetValue(id, out var rt) ? new HealthGatedSource(new GatewayRangeSource(rt.Gateway), rt.Health) : null, cacheOpt, DbPath, Cfg.Api.DownloadStreamsPerAccount) { Log = m => Log.Information(m) };
+        Mgr = new CacheManager(Cfg.Cache.Directory, id => Runtimes.TryGetValue(id, out var rt) ? new HealthGatedSource(new GatewayRangeSource(rt.Gateway), rt.Health) : null, cacheOpt, DbPath, Cfg.Api.DownloadStreamsPerAccount) { Log = m => Log.Information(m), MaxCacheBytes = () => (long)(Cfg.Cache.MaxSizeGb * 1e9) };
         using var writeConn = Database.Open(DbPath);
         var wo = new WriteOptions(Path.Combine(dataDir, "staging"), TimeSpan.FromSeconds(Cfg.Upload.DebounceSeconds), TimeSpan.FromSeconds(Cfg.SafeSave.HoldWindowSeconds),
             TimeSpan.FromSeconds(Cfg.SafeSave.OrphanTempSeconds), Cfg.Upload.TempPatterns, Cfg.Upload.NeverCreate.Concat(["$RECYCLE.BIN", "System Volume Information"]).ToArray());

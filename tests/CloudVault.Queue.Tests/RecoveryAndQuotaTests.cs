@@ -45,6 +45,32 @@ public sealed class RecoveryTests : IDisposable
         c.Dispose();
     }
 
+    [Fact] public void A_finished_upload_that_left_its_staging_copy_behind_is_cleaned_up()
+    {
+        var o = StartupRecovery.OpenDatabase(Db, Backups); var c = o.Connection; Acct(c);
+        var items = new ItemRepository(c, "a"); var root = items.InsertRoot("ROOT", "a");
+        long Mk(string n) => items.InsertLocal("a", root, n, false, "application/zip");
+        var done = Mk("done.zip"); var changed = Mk("changed.zip"); var live = Mk("live.zip"); var dirty = Mk("dirty.zip");
+        string Stage(long id, string rev, int d)
+        {
+            var p = Path.Combine(Staging, $"{id}.bin"); File.WriteAllText(p, "data");
+            new SqliteCommand($"INSERT INTO local_files(item_id,path,base_revision_id,dirty,open_handles,last_write) VALUES({id},'{p}','{rev}',{d},0,0)", c).ExecuteNonQuery();
+            return p;
+        }
+        foreach (var id in new[] { done, changed, live, dirty }) items.SetDriveIdentity(id, "drv" + id, "md5", "r1", 1, 4);
+        var pDone = Stage(done, "r1", 0); var pChanged = Stage(changed, "r0", 0); var pLive = Stage(live, "r1", 0); var pDirty = Stage(dirty, "r1", 1);
+        new OperationRepository(c).Enqueue("a", OpKind.UploadUpdate, live, new JsonObject { ["itemId"] = live, ["size"] = 4 });
+
+        var rep = StartupRecovery.Recover(c, Staging);
+
+        Assert.Equal(1, rep.FinishedStagingRemoved);
+        Assert.False(File.Exists(pDone)); Assert.Equal(0L, new SqliteCommand($"SELECT count(*) FROM local_files WHERE item_id={done}", c).ExecuteScalar());
+        Assert.True(File.Exists(pChanged));   // not the revision Drive has: could be unsent work
+        Assert.True(File.Exists(pLive));      // an upload is still queued for it
+        Assert.True(File.Exists(pDirty));     // unsent local changes are never deleted
+        c.Dispose();
+    }
+
     [Fact] public void Recovery_is_idempotent()
     {
         var o = StartupRecovery.OpenDatabase(Db, Backups); var c = o.Connection; Acct(c);

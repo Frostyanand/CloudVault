@@ -1,5 +1,5 @@
 # Publishes the app and builds installer\CloudVault.Installer\bin\x64\Release\CloudVault.msi
-param([string]$Version = '1.0.7')
+param([string]$Version = '1.0.8')
 $ErrorActionPreference = 'Stop'
 & "$PSScriptRoot\Publish.ps1"
 dotnet build "$PSScriptRoot\..\installer\CloudVault.Installer" -c Release -p:ProductVersion=$Version

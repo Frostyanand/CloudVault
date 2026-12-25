@@ -33,6 +33,8 @@ sealed class CacheManager : IFileDataProvider, IDisposable
     private readonly object _dbGate = new();
     private readonly int _accountStreamLimit;
     public Action<string>? Log { get; set; }
+    /// <summary>The configured cache size limit, read when needed because Settings can change it while running.</summary>
+    public Func<long> MaxCacheBytes { get; set; } = () => long.MaxValue;
     public const int OpenWindowSeconds = 60;
 
     public CacheManager(string cacheDir, Func<string, IRangeSource?> sourceFor, BlockCacheOptions opt, string dbPath, int accountStreamLimit = 8)
@@ -102,7 +104,7 @@ sealed class CacheManager : IFileDataProvider, IDisposable
         if (path is not null) TryDelete(path);
     }
 
-    private static void TryDelete(string p) { try { File.Delete(p); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+    private static bool TryDelete(string p) { try { File.Delete(p); return !File.Exists(p); } catch (IOException) { return false; } catch (UnauthorizedAccessException) { return false; } }
 
     public int Read(ItemRow item, long offset, Span<byte> buffer)
     {
@@ -149,8 +151,12 @@ sealed class CacheManager : IFileDataProvider, IDisposable
         try
         {
             if (item.DriveId is null || string.IsNullOrEmpty(item.HeadRevisionId)) return false;
-            if (new System.IO.FileInfo(stagingPath).Length != item.Size) return false;
+            var size = new System.IO.FileInfo(stagingPath).Length;
+            if (size != item.Size) return false;
             var dest = PathFor(item);
+            // a huge file would fill the cache by itself, and between drives "moving" it is a full copy done while writes wait: delete the staging copy instead
+            var sameVolume = string.Equals(Path.GetPathRoot(Path.GetFullPath(stagingPath)), Path.GetPathRoot(Path.GetFullPath(dest)), StringComparison.OrdinalIgnoreCase);
+            if (!CloudVault.Core.Domain.Cache.CachePolicy.ShouldAdoptUpload(size, MaxCacheBytes(), sameVolume)) return false;
             System.IO.Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             if (_files.TryRemove((item.ItemId, item.HeadRevisionId), out var old) && old.IsValueCreated) old.Value.Dispose();
             var prev = Db(r => r.Get(item.ItemId));
@@ -160,7 +166,12 @@ sealed class CacheManager : IFileDataProvider, IDisposable
             Db(r => r.AdoptComplete(item.ItemId, item.HeadRevisionId, dest, item.Size));
             return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log?.Invoke("cache: could not adopt upload: " + e.Message); return false; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Log?.Invoke("cache: could not adopt upload: " + e.Message);
+            try { var d = PathFor(item); if (Db(r => r.Get(item.ItemId))?.Path != d && File.Exists(d)) File.Delete(d); } catch (Exception) { }   // a half-copied file must not stay behind
+            return false;
+        }
     }
 
     /// <summary>Evicts least-recently-used unpinned files until within limits (spec 17.3). Returns bytes freed.</summary>
@@ -206,7 +217,7 @@ sealed class CacheManager : IFileDataProvider, IDisposable
         var n = 0;
         if (System.IO.Directory.Exists(_dir))
             foreach (var f in System.IO.Directory.EnumerateFiles(_dir, "*.bin", SearchOption.AllDirectories))
-                if (!paths.Contains(f)) { TryDelete(f); n++; }
+                if (!paths.Contains(f)) { if (TryDelete(f)) n++; else Log?.Invoke("cache: could not delete the unrecorded file " + Path.GetFileName(f)); }
         foreach (var k in known) if (!File.Exists(k.Path)) { Db(r => r.Delete(k.ItemId)); n++; }
         return n;
     }

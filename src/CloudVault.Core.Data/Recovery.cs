@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 
 namespace CloudVault.Core.Data;
 
-public sealed record RecoveryReport(int OpsReset, int UploadsRequeued, int OrphanStagingFiles, int LostLocalCopies, int StaleLocalRows, int StaleCacheRows);
+public sealed record RecoveryReport(int OpsReset, int UploadsRequeued, int OrphanStagingFiles, int LostLocalCopies, int StaleLocalRows, int StaleCacheRows, int FinishedStagingRemoved = 0);
 
 public sealed record OpenResult(SqliteConnection Connection, bool Restored, bool StartedEmpty, string? CorruptCopy);
 
@@ -71,7 +71,7 @@ public static class StartupRecovery
             cmd.CommandText = "SELECT item_id,path,dirty,base_revision_id FROM local_files";
             using var r = cmd.ExecuteReader(); while (r.Read()) rows.Add((r.GetInt64(0), r.GetString(1), r.GetInt64(2) != 0, r.IsDBNull(3) ? null : r.GetString(3)));
         }
-        int lost = 0, stale = 0, requeued = 0;
+        int lost = 0, stale = 0, requeued = 0, finished = 0;
         var items = new ItemRepository(c, "");
         foreach (var (itemId, path, dirty, baseRev) in rows)
         {
@@ -87,6 +87,15 @@ public static class StartupRecovery
                 }
                 else { Exec(c, "DELETE FROM local_files WHERE item_id=@i", ("@i", itemId)); stale++; }
                 continue;
+            }
+            // a finished upload whose staging copy was never removed (for example the program was ended while the cache was taking the file over):
+            // Drive holds exactly these bytes (same revision, nothing written since, nothing queued), so the copy only wastes disk space
+            if (!dirty && item is { DriveId: not null, HeadRevisionId: not null } fin && baseRev == fin.HeadRevisionId
+                && new FileInfo(path).Length == fin.Size && ops.Live(fin.AccountId).All(o => o.ItemId != itemId))
+            {
+                try { File.Delete(path); Exec(c, "DELETE FROM local_files WHERE item_id=@i", ("@i", itemId)); finished++; continue; }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
             }
             if (dirty && item is { Trashed: false } && !ops.HasLiveUpload(itemId, includeRunning: true))
             {
@@ -119,7 +128,7 @@ public static class StartupRecovery
         }
         foreach (var (id, p) in cacheRows) if (!File.Exists(p)) { Exec(c, "DELETE FROM cache_files WHERE item_id=@i", ("@i", id)); staleCache++; }
 
-        return new RecoveryReport(reset, requeued, orphans, lost, stale, staleCache);
+        return new RecoveryReport(reset, requeued, orphans, lost, stale, staleCache, finished);
     }
 
     private static void Exec(SqliteConnection c, string sql, params (string, object)[] ps)
