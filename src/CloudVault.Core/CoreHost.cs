@@ -25,6 +25,7 @@ internal sealed class AccountRuntime(string id, string label, string rootId, Dri
 {
     public string Id = id, Label = label, RootId = rootId; public DriveGateway Gateway = gw; public AccountHealth Health = health;
     public AccountWorkers? Workers; public PollScheduler? Poller; public Timer? QuotaTimer;
+    public volatile bool SavedAsProblem;   // the database still says Offline/Problem (it is re-probed at start, so memory says Active)
     public void Stop() { Poller?.Dispose(); QuotaTimer?.Dispose(); }
 }
 
@@ -215,7 +216,7 @@ public sealed class CoreHost
         if (cred is null) { Log.Warning("account {Label}: no stored sign-in", label); Sync.SetState(id, "AUTH_REQUIRED", "no stored sign-in"); return false; }
         var gw = new DriveGateway(cred, new GatewayOptions(Cfg.Api.RequestsPerSecond, Cfg.Api.Burst, Cfg.Api.MetadataConcurrency, Cfg.Api.DownloadStreamsPerAccount, Cfg.Api.UploadConcurrency, Cfg.Api.MaxBackoffSeconds))
         { Log = m => Log.Debug("[{Account}] {Message}", label, m) };
-        Runtimes[id] = new AccountRuntime(id, label, root ?? "", gw, health);
+        Runtimes[id] = new AccountRuntime(id, label, root ?? "", gw, health) { SavedAsProblem = saved0 is AccountState.Offline or AccountState.Error };
         return true;
     }
 
@@ -252,7 +253,8 @@ public sealed class CoreHost
     internal void OnRecovered(AccountRuntime rt)
     {
         var before = rt.Health.State; var after = rt.Health.OnSuccess();
-        if (after == before) return;
+        if (after == before && !(rt.SavedAsProblem && after == AccountState.Active)) return;
+        rt.SavedAsProblem = false;
         lock (_dbLock) Sync.SetState(rt.Id, AccountStates.ToDb(after), null);
         Log.Information("[{Account}] state {Before} -> {After}", rt.Label, before, after);
         Ipc?.Broadcast("AccountChanged", rt.Id); Ipc?.Broadcast("StatusChanged");

@@ -117,3 +117,6 @@ In 1.0.3 the 12 s shutdown watchdog fired but `Environment.Exit` did not end Cor
 
 ## D-046 Recovery after a network outage (1.0.5)
 After the campus network started resetting secure connections, uploads in flight hung for good (the shared HTTP client has no overall timeout, so a request on a dead connection never failed and kept its worker slot) and the accounts kept showing "Offline" after the connection came back (recovery was held in memory but never saved). Now every request has a limit (60 s to start or query, 60 s to the first byte of a download and for each later read, upload chunks 60 s plus 1 s per 50 KB), a timeout is retried like any network failure, connections time out after 30 s and HTTP/2 connections send keep-alive pings, and the first successful call after Offline/Problem saves Active and updates the screen. Tests: `IdleTimeoutStreamTests`.
+
+## D-047 Saved Offline state is cleared after a restart (1.0.6)
+Core re-probes accounts that were saved as Offline/Problem by starting them as Active in memory, so the first successful call looked like "no change" and the database kept saying OFFLINE (the screen showed Offline although uploads worked). `AccountRuntime.SavedAsProblem` remembers that the database is out of date, and the first success after start saves Active.
